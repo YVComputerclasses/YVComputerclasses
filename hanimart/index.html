@@ -157,6 +157,7 @@
       padding-bottom: 8px;
     }
 
+    .grid-5 { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 12px; }
     .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; }
 
@@ -186,16 +187,32 @@
     .btn-success { background: var(--success); color: #fff; }
     .btn-danger { background: var(--danger); color: #fff; }
     .btn-accent { background: var(--accent); color: #fff; }
-    .btn-sm { padding: 5px 10px; font-size: 0.8rem; }
+    .btn-sm { padding: 5px 9px; font-size: 0.78rem; }
 
     table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 0.9rem; }
     th, td { padding: 10px; border: 1px solid #e2e8f0; text-align: left; }
     th { background: #f1f5f9; color: var(--primary); font-weight: 700; }
     tr:nth-child(even) { background: #f8fafc; }
 
-    .badge { padding: 3px 8px; border-radius: 12px; font-size: 0.78rem; font-weight: bold; }
+    .badge { padding: 3px 8px; border-radius: 12px; font-size: 0.78rem; font-weight: bold; display: inline-block; }
     .badge-ok { background: #dcfce7; color: #166534; }
     .badge-low { background: #fee2e2; color: #991b1b; }
+    .badge-online { background: #dbeafe; color: #1e40af; }
+
+    .edit-banner {
+      display: none;
+      background: #fef3c7;
+      border: 1px solid #f59e0b;
+      color: #92400e;
+      padding: 10px 14px;
+      border-radius: 8px;
+      margin-bottom: 14px;
+      font-weight: 700;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
 
     .bill-totals {
       background: #f8fafc;
@@ -208,6 +225,13 @@
       align-items: center;
       flex-wrap: wrap;
       gap: 15px;
+    }
+    .discount-box {
+      background: #fff;
+      padding: 8px 12px;
+      border-radius: 6px;
+      border: 1px dashed var(--accent);
+      min-width: 190px;
     }
     .total-highlight { font-size: 1.35rem; font-weight: 800; color: var(--primary); }
     .savings-highlight { color: var(--success); font-weight: 700; font-size: 0.95rem; }
@@ -281,7 +305,7 @@
 
   <header>
     <div class="shop-title">
-      <h1>Hani Stationery & Gifts Mart</h1>
+      <h1>Hani Stationery &amp; Gifts Mart</h1>
       <p>C/O JANGID ONLINE SERVICES &bull; Narsanda &amp; Ajarpura</p>
     </div>
     <div class="header-actions">
@@ -298,10 +322,10 @@
   </header>
 
   <nav>
-    <button class="active" onclick="switchTab('billing', this)">1. Customer Bill (POS)</button>
-    <button onclick="switchTab('stock', this)">2. Stock Manage (Add / Less)</button>
-    <button onclick="switchTab('stickers', this)">3. A4 Scanner Stickers</button>
-    <button onclick="switchTab('history', this)">4. Bill History</button>
+    <button id="nav-billing" class="active" onclick="switchTab('billing', this)">1. Customer Bill (POS)</button>
+    <button id="nav-stock" onclick="switchTab('stock', this)">2. Stock Manage (Add / Less)</button>
+    <button id="nav-stickers" onclick="switchTab('stickers', this)">3. A4 Scanner Stickers</button>
+    <button id="nav-history" onclick="switchTab('history', this)">4. Bill History</button>
     <div class="sync-status" id="syncStatus">Auto-Sync: Active</div>
   </nav>
 
@@ -310,8 +334,13 @@
     <!-- TAB 1: CUSTOMER BILLING -->
     <div id="billing" class="tab-section active">
       <div class="card">
-        <h2>New Customer Bill (<span id="billBranchLabel">Narsanda</span> Office)</h2>
-        <div class="grid-4" style="margin-bottom: 15px;">
+        <div id="editBillBanner" class="edit-banner">
+          <span>✏️ Editing Bill: <strong id="editingBillLabel"></strong> (Save karvathi stock &amp; bill update thase)</span>
+          <button class="btn btn-danger btn-sm" onclick="cancelEditBill()">Cancel Edit</button>
+        </div>
+
+        <h2><span id="billFormTitle">New Customer Bill</span> (<span id="billBranchLabel">Narsanda</span> Office)</h2>
+        <div class="grid-5" style="margin-bottom: 15px;">
           <div>
             <label>Bill No (Auto Next)</label>
             <input type="text" id="billNo" readonly />
@@ -327,6 +356,14 @@
           <div>
             <label>Mobile Number</label>
             <input type="text" id="custMobile" placeholder="10-digit mobile" />
+          </div>
+          <div>
+            <label>Payment Mode</label>
+            <select id="paymentMode">
+              <option value="Cash">Cash</option>
+              <option value="Online">Online (UPI)</option>
+              <option value="Udhar">Udhar (Credit)</option>
+            </select>
           </div>
         </div>
 
@@ -372,11 +409,15 @@
 
         <div class="bill-totals">
           <div>
-            <div class="savings-highlight">Customer Total Savings: ₹<span id="billSavings">0.00</span></div>
-            <small style="color:#64748b;">MRP Total: ₹<span id="billMrpTotal">0.00</span></small>
+            <div class="savings-highlight">Total Savings (MRP + Offer): ₹<span id="billSavings">0.00</span></div>
+            <small style="color:#64748b;">MRP Total: ₹<span id="billMrpTotal">0.00</span> | JOS Sub-Total: ₹<span id="billSubTotal">0.00</span></small>
+          </div>
+          <div class="discount-box">
+            <label style="color:var(--accent); margin-bottom:3px;">Extra Offer / Less (₹)</label>
+            <input type="number" id="billDiscount" value="0" min="0" step="1" oninput="renderBillTable()" placeholder="0" />
           </div>
           <div class="total-highlight">
-            Payable (JOS Total): ₹<span id="billGrandTotal">0.00</span>
+            Payable Total: ₹<span id="billGrandTotal">0.00</span>
           </div>
           <div style="display:flex; gap:10px;">
             <button class="btn btn-success" id="saveBillBtn" onclick="saveAndPrintBill()">Save &amp; Print Bill</button>
@@ -529,9 +570,11 @@
                 <th>Date</th>
                 <th>Branch</th>
                 <th>Customer</th>
+                <th>Payment</th>
                 <th>Items</th>
-                <th>Total JOS (₹)</th>
-                <th>Saved (₹)</th>
+                <th>Offer/Less</th>
+                <th>Final Total (₹)</th>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody id="historyTableBody"></tbody>
@@ -602,7 +645,6 @@
     const installBtn = document.getElementById("installAppBtn");
     const updateBtn = document.getElementById("updateAppBtn");
 
-    // 1. Install App Prompt (Only shows if not already installed)
     window.addEventListener("beforeinstallprompt", (e) => {
       e.preventDefault();
       deferredPrompt = e;
@@ -625,7 +667,6 @@
       installBtn.style.display = "none";
     });
 
-    // 2. Service Worker Update Detector
     function showUpdateButton(reg) {
       newWorkerRegistration = reg;
       installBtn.style.display = "none";
@@ -635,17 +676,12 @@
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
         navigator.serviceWorker.register("./sw.js").then((reg) => {
-          // Check immediately if an update is already waiting
           if (reg.waiting) {
             showUpdateButton(reg);
           }
-
-          // Check for new updates every 30 seconds
           setInterval(() => {
             reg.update();
           }, 30000);
-
-          // Listen for new Service Worker installing
           reg.addEventListener("updatefound", () => {
             const newWorker = reg.installing;
             if (!newWorker) return;
@@ -661,30 +697,22 @@
       });
     }
 
-    // 3. Clear Old Cookies, Cache, Storage & Activate New Update
     async function applyAppUpdate() {
       updateBtn.innerText = "Updating...";
       updateBtn.disabled = true;
 
       try {
-        // Clear all Cookies
         document.cookie.split(";").forEach((c) => {
           document.cookie = c
             .replace(/^ +/, "")
             .replace(/=.*/, "=;expires=" + new Date().toUTCString() + ";path=/");
         });
-
-        // Clear LocalStorage & SessionStorage
         localStorage.clear();
         sessionStorage.clear();
-
-        // Clear all Cache Storage
         if ("caches" in window) {
           const cacheNames = await caches.keys();
           await Promise.all(cacheNames.map((name) => caches.delete(name)));
         }
-
-        // Activate waiting Service Worker if present
         if (newWorkerRegistration && newWorkerRegistration.waiting) {
           newWorkerRegistration.waiting.postMessage({ type: "SKIP_WAITING" });
         }
@@ -692,7 +720,6 @@
         console.error("Cleanup error:", err);
       }
 
-      // Hard reload to load fresh code & fresh Google Sheet data
       setTimeout(() => {
         window.location.reload(true);
       }, 400);

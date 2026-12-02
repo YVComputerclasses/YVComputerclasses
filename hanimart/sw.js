@@ -1,5 +1,5 @@
-// Jab bhi naya update karein, bas niche "v2" ko "v3", "v4" kar dein:
-const CACHE_NAME = "hsg-pos-v2";
+// Jab bhi naya update karein, bas niche "v3" ko "v4", "v5" kar dein:
+const CACHE_NAME = "hsg-pos-v3";
 
 const ASSETS_TO_CACHE = [
   "./",
@@ -10,7 +10,6 @@ const ASSETS_TO_CACHE = [
   "https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"
 ];
 
-// Install new version in background
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
@@ -19,14 +18,12 @@ self.addEventListener("install", (event) => {
   );
 });
 
-// Listen for "SKIP_WAITING" message when user clicks Update button
 self.addEventListener("message", (event) => {
   if (event.data && event.data.type === "SKIP_WAITING") {
     self.skipWaiting();
   }
 });
 
-// Activate & Delete ALL Old Caches
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) => {
@@ -37,7 +34,6 @@ self.addEventListener("activate", (event) => {
   );
 });
 
-// Network-First for HTML/JS so updates are detected fast, Cache fallback for offline
 self.addEventListener("fetch", (event) => {
   if (event.request.url.includes("script.google.com")) {
     return;

@@ -14,6 +14,8 @@ const defaultItems = [
 let inventory = JSON.parse(localStorage.getItem("hsg_inventory")) || defaultItems;
 let bills = JSON.parse(localStorage.getItem("hsg_bills")) || [];
 let currentBillItems = [];
+let editingBillNo = null;
+let editingOriginalBill = null;
 let stickerQueue = [];
 let autoSyncTimer = null;
 let isSyncing = false;
@@ -44,14 +46,14 @@ function startAutoSync() {
   }
   fetchFromGoogleSheet(true);
   autoSyncTimer = setInterval(() => {
-    if (!document.hidden) {
+    if (!document.hidden && !editingBillNo) {
       fetchFromGoogleSheet(true);
     }
   }, 15000);
 }
 
 document.addEventListener("visibilitychange", function () {
-  if (!document.hidden && getActiveScriptUrl()) {
+  if (!document.hidden && getActiveScriptUrl() && !editingBillNo) {
     fetchFromGoogleSheet(true);
   }
 });
@@ -73,9 +75,9 @@ function switchTab(tabId, btn) {
   document.querySelectorAll(".tab-section").forEach(el => el.classList.remove("active"));
   document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
   document.getElementById(tabId).classList.add("active");
-  btn.classList.add("active");
+  if (btn) btn.classList.add("active");
 
-  if (getActiveScriptUrl()) {
+  if (getActiveScriptUrl() && !editingBillNo) {
     fetchFromGoogleSheet(true);
   }
 }
@@ -91,7 +93,18 @@ function getBranchStock(item, branch) {
   return branch === "Narsanda" ? (Number(item.narsanda) || 0) : (Number(item.ajarpura) || 0);
 }
 
+function adjustBranchStock(code, branch, delta) {
+  const invItem = inventory.find(i => i.code.toUpperCase() === String(code).toUpperCase());
+  if (!invItem) return;
+  if (branch === "Narsanda") {
+    invItem.narsanda = Math.max(0, (Number(invItem.narsanda) || 0) + delta);
+  } else {
+    invItem.ajarpura = Math.max(0, (Number(invItem.ajarpura) || 0) + delta);
+  }
+}
+
 function generateBillNo() {
+  if (editingBillNo) return;
   let maxNum = 100;
   bills.forEach(b => {
     const match = String(b.billNo || "").match(/(\d+)$/);
@@ -103,13 +116,22 @@ function generateBillNo() {
   document.getElementById("billNo").value = "HSG-" + (maxNum + 1);
 }
 
+function getEffectiveAvailableStock(item, branch) {
+  let avail = getBranchStock(item, branch);
+  if (editingBillNo && editingOriginalBill && editingOriginalBill.branch === branch) {
+    const oldItem = (editingOriginalBill.items || []).find(i => i.code.toUpperCase() === item.code.toUpperCase());
+    if (oldItem) avail += Number(oldItem.qty) || 0;
+  }
+  return avail;
+}
+
 function refreshAllUI() {
   const activeBranch = document.getElementById("activeBranch").value;
 
   const billSel = document.getElementById("billItemSelect");
   billSel.innerHTML = `<option value="">-- Select Item --</option>` +
     inventory.map(item => {
-      const avail = getBranchStock(item, activeBranch);
+      const avail = getEffectiveAvailableStock(item, activeBranch);
       return `<option value="${item.code}">${item.code} - ${item.name} (JOS: ₹${item.jos} | ${activeBranch} Stock: ${avail})</option>`;
     }).join("");
   billSel.value = "";
@@ -146,17 +168,29 @@ function refreshAllUI() {
   }).join("");
 
   const histBody = document.getElementById("historyTableBody");
-  histBody.innerHTML = bills.slice().reverse().map(b => `
-    <tr>
-      <td><strong>${b.billNo}</strong></td>
-      <td>${b.date}</td>
-      <td>${b.branch}</td>
-      <td>${b.customer} (${b.mobile || '-'})</td>
-      <td>${(b.items || []).map(i => `${i.name} x${i.qty}`).join(", ")}</td>
-      <td><strong>₹${Number(b.totalJos).toFixed(2)}</strong></td>
-      <td style="color:green;">₹${Number(b.savings).toFixed(2)}</td>
-    </tr>
-  `).join("");
+  histBody.innerHTML = bills.slice().reverse().map(b => {
+    const payMode = b.paymentMode || "Cash";
+    const payClass = payMode === "Udhar" ? "badge-low" : (payMode === "Online" ? "badge-online" : "badge-ok");
+    const disc = Number(b.discount) || 0;
+    const finalAmt = b.finalTotal !== undefined ? Number(b.finalTotal) : (Number(b.totalJos) - disc);
+    return `
+      <tr>
+        <td><strong>${b.billNo}</strong></td>
+        <td>${b.date}</td>
+        <td>${b.branch}</td>
+        <td>${b.customer} (${b.mobile || '-'})</td>
+        <td><span class="badge ${payClass}">${payMode}</span></td>
+        <td>${(b.items || []).map(i => `${i.name} x${i.qty}`).join(", ")}</td>
+        <td style="color:#e67e22;">${disc > 0 ? '-₹' + disc.toFixed(2) : '-'}</td>
+        <td><strong>₹${finalAmt.toFixed(2)}</strong></td>
+        <td style="white-space:nowrap;">
+          <button class="btn btn-success btn-sm" onclick="reprintBillByNo('${b.billNo}')" title="Re-print Receipt">🖨️ Print</button>
+          <button class="btn btn-primary btn-sm" onclick="startEditBill('${b.billNo}')" title="Edit Bill">✏️ Edit</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteBillByNo('${b.billNo}')" title="Delete Bill">🗑️ Del</button>
+        </td>
+      </tr>
+    `;
+  }).join("");
 }
 
 function playBeep() {
@@ -228,7 +262,6 @@ async function openCameraScanner() {
       () => {}
     );
   } catch (err) {
-    // Fallback if 1080p constraint is not supported by an older device
     try {
       await html5QrScanner.start(
         { facingMode: "environment" },
@@ -305,7 +338,7 @@ function addCodeDirectlyToBill(code) {
     return;
   }
 
-  const availableStock = getBranchStock(item, branch);
+  const availableStock = getEffectiveAvailableStock(item, branch);
   const existing = currentBillItems.find(i => i.code.toUpperCase() === item.code.toUpperCase());
   const alreadyInBill = existing ? existing.qty : 0;
   const newTotalQty = alreadyInBill + qty;
@@ -379,16 +412,111 @@ function renderBillTable() {
     `;
   }).join("");
 
+  let discount = parseFloat(document.getElementById("billDiscount").value) || 0;
+  if (discount < 0) discount = 0;
+  if (discount > josTotal && josTotal > 0) {
+    discount = josTotal;
+  }
+
+  const finalPayable = Math.max(0, josTotal - discount);
+  const totalSavings = Math.max(0, mrpTotal - finalPayable);
+
   document.getElementById("billMrpTotal").innerText = mrpTotal.toFixed(2);
-  document.getElementById("billGrandTotal").innerText = josTotal.toFixed(2);
-  document.getElementById("billSavings").innerText = (mrpTotal - josTotal).toFixed(2);
+  document.getElementById("billSubTotal").innerText = josTotal.toFixed(2);
+  document.getElementById("billGrandTotal").innerText = finalPayable.toFixed(2);
+  document.getElementById("billSavings").innerText = totalSavings.toFixed(2);
 }
 
 function clearBill() {
   currentBillItems = [];
   document.getElementById("scanInput").value = "";
   document.getElementById("billItemSelect").value = "";
+  document.getElementById("billDiscount").value = "0";
+  document.getElementById("paymentMode").value = "Cash";
   renderBillTable();
+}
+
+function resetBillForm() {
+  editingBillNo = null;
+  editingOriginalBill = null;
+  document.getElementById("editBillBanner").style.display = "none";
+  document.getElementById("billFormTitle").innerText = "New Customer Bill";
+  document.getElementById("saveBillBtn").innerText = "Save & Print Bill";
+  clearBill();
+  document.getElementById("custName").value = "";
+  document.getElementById("custMobile").value = "";
+  document.getElementById("billDate").valueAsDate = new Date();
+  generateBillNo();
+  refreshAllUI();
+}
+
+function cancelEditBill() {
+  resetBillForm();
+}
+
+function startEditBill(billNo) {
+  const bill = bills.find(b => b.billNo === billNo);
+  if (!bill) return;
+
+  editingBillNo = bill.billNo;
+  editingOriginalBill = JSON.parse(JSON.stringify(bill));
+
+  // Switch active office to bill's branch so stock check matches
+  document.getElementById("activeBranch").value = bill.branch;
+  document.getElementById("billBranchLabel").innerText = bill.branch;
+  document.getElementById("adjBranch").value = bill.branch;
+
+  document.getElementById("billNo").value = bill.billNo;
+  document.getElementById("billDate").value = bill.date;
+  document.getElementById("custName").value = bill.customer === "Walk-in Customer" ? "" : bill.customer;
+  document.getElementById("custMobile").value = bill.mobile || "";
+  document.getElementById("paymentMode").value = bill.paymentMode || "Cash";
+  document.getElementById("billDiscount").value = Number(bill.discount) || 0;
+
+  currentBillItems = (bill.items || []).map(i => ({
+    code: i.code,
+    name: i.name,
+    mrp: Number(i.mrp),
+    jos: Number(i.jos),
+    qty: Number(i.qty)
+  }));
+
+  document.getElementById("editingBillLabel").innerText = bill.billNo;
+  document.getElementById("editBillBanner").style.display = "flex";
+  document.getElementById("billFormTitle").innerText = "Edit Customer Bill";
+  document.getElementById("saveBillBtn").innerText = "Update & Print Bill";
+
+  switchTab("billing", document.getElementById("nav-billing"));
+  refreshAllUI();
+  renderBillTable();
+}
+
+function reprintBillByNo(billNo) {
+  const bill = bills.find(b => b.billNo === billNo);
+  if (!bill) return;
+  printCustomerReceipt(bill);
+}
+
+async function deleteBillByNo(billNo) {
+  const idx = bills.findIndex(b => b.billNo === billNo);
+  if (idx === -1) return;
+
+  const bill = bills[idx];
+  if (!confirm(`Bill ${bill.billNo} (${bill.customer}) delete karvu chhe?\nDelete karvathi badha items no stock ${bill.branch} Office ma pachho add thai jase.`)) {
+    return;
+  }
+
+  // Restore stock to branch
+  (bill.items || []).forEach(bItem => {
+    adjustBranchStock(bItem.code, bill.branch, Number(bItem.qty) || 0);
+  });
+
+  bills.splice(idx, 1);
+  saveLocalData();
+  await syncToGoogleSheet({ action: "DELETE_BILL", data: { billNo: bill.billNo, branch: bill.branch, items: bill.items } });
+  generateBillNo();
+  refreshAllUI();
+  alert(`Bill ${bill.billNo} Delete thai gayu ane stock pachho add thai gayo!`);
 }
 
 async function saveAndPrintBill() {
@@ -401,7 +529,7 @@ async function saveAndPrintBill() {
 
   for (let bItem of currentBillItems) {
     const invItem = inventory.find(i => i.code === bItem.code);
-    const avail = invItem ? getBranchStock(invItem, branch) : 0;
+    const avail = invItem ? getEffectiveAvailableStock(invItem, branch) : 0;
     if (bItem.qty > avail) {
       alert(`${branch} Office ma "${bItem.name}" no khali ${avail} stock j baki chhe!`);
       return;
@@ -412,42 +540,75 @@ async function saveAndPrintBill() {
   const date = document.getElementById("billDate").value;
   const customer = document.getElementById("custName").value.trim() || "Walk-in Customer";
   const mobile = document.getElementById("custMobile").value.trim();
+  const paymentMode = document.getElementById("paymentMode").value;
 
   let totalMrp = 0, totalJos = 0;
   currentBillItems.forEach(bItem => {
     totalMrp += bItem.mrp * bItem.qty;
     totalJos += bItem.jos * bItem.qty;
-
-    const invItem = inventory.find(i => i.code === bItem.code);
-    if (invItem) {
-      if (branch === "Narsanda") invItem.narsanda = Math.max(0, Number(invItem.narsanda) - bItem.qty);
-      else invItem.ajarpura = Math.max(0, Number(invItem.ajarpura) - bItem.qty);
-    }
   });
 
+  let discount = parseFloat(document.getElementById("billDiscount").value) || 0;
+  if (discount < 0) discount = 0;
+  if (discount > totalJos) discount = totalJos;
+
+  const finalTotal = Math.max(0, totalJos - discount);
+  const savings = Math.max(0, totalMrp - finalTotal);
+
   const billRecord = {
-    billNo, date, branch, customer, mobile,
+    billNo,
+    date,
+    branch,
+    customer,
+    mobile,
+    paymentMode,
     items: [...currentBillItems],
     totalJos,
-    savings: totalMrp - totalJos
+    discount,
+    finalTotal,
+    savings
   };
 
-  bills.push(billRecord);
-  saveLocalData();
-  await syncToGoogleSheet({ action: "NEW_BILL", data: billRecord });
+  if (editingBillNo && editingOriginalBill) {
+    // 1. Restore old bill's stock first
+    (editingOriginalBill.items || []).forEach(oldItem => {
+      adjustBranchStock(oldItem.code, editingOriginalBill.branch, Number(oldItem.qty) || 0);
+    });
 
-  printCustomerReceipt(billRecord);
+    // 2. Deduct new bill's stock
+    currentBillItems.forEach(bItem => {
+      adjustBranchStock(bItem.code, branch, -(Number(bItem.qty) || 0));
+    });
 
-  clearBill();
-  document.getElementById("custName").value = "";
-  document.getElementById("custMobile").value = "";
-  generateBillNo();
-  refreshAllUI();
+    // 3. Replace bill in array
+    const existingIdx = bills.findIndex(b => b.billNo === editingBillNo);
+    if (existingIdx !== -1) {
+      bills[existingIdx] = billRecord;
+    } else {
+      bills.push(billRecord);
+    }
+
+    saveLocalData();
+    await syncToGoogleSheet({ action: "EDIT_BILL", data: billRecord });
+    printCustomerReceipt(billRecord);
+    resetBillForm();
+  } else {
+    // Normal New Bill
+    currentBillItems.forEach(bItem => {
+      adjustBranchStock(bItem.code, branch, -(Number(bItem.qty) || 0));
+    });
+
+    bills.push(billRecord);
+    saveLocalData();
+    await syncToGoogleSheet({ action: "NEW_BILL", data: billRecord });
+    printCustomerReceipt(billRecord);
+    resetBillForm();
+  }
 }
 
 function printCustomerReceipt(bill) {
-  const win = window.open("", "_blank", "width=440,height=680");
-  const rows = bill.items.map(i => `
+  const win = window.open("", "_blank", "width=440,height=720");
+  const rows = (bill.items || []).map(i => `
     <tr>
       <td>${i.name}<br><small>(${i.code})</small></td>
       <td style="text-align:right;">₹${i.mrp}</td>
@@ -457,6 +618,12 @@ function printCustomerReceipt(bill) {
     </tr>
   `).join("");
 
+  const disc = Number(bill.discount) || 0;
+  const subTotal = Number(bill.totalJos) || 0;
+  const finalTotal = bill.finalTotal !== undefined ? Number(bill.finalTotal) : (subTotal - disc);
+  const savings = Number(bill.savings) || 0;
+  const payMode = bill.paymentMode || "Cash";
+
   const doc = win.document;
   doc.open();
   doc.write('<!DOCTYPE html><html><head><title>Bill ' + bill.billNo + '</title>');
@@ -465,7 +632,8 @@ function printCustomerReceipt(bill) {
   doc.write('h2,p{text-align:center;margin:3px 0;}');
   doc.write('table{width:100%;border-collapse:collapse;margin-top:10px;}');
   doc.write('th,td{border-bottom:1px dashed #000;padding:5px 2px;}');
-  doc.write('.tot{font-size:14px;font-weight:bold;text-align:right;margin-top:10px;}');
+  doc.write('.sub-row{font-size:12px;text-align:right;margin-top:6px;}');
+  doc.write('.tot{font-size:14px;font-weight:bold;text-align:right;margin-top:6px;border-top:1px dashed #000;padding-top:4px;}');
   doc.write('.sign-area{display:flex;justify-content:space-between;align-items:flex-end;margin-top:28px;padding-top:8px;}');
   doc.write('.stamp-box{border:1px dashed #444;width:110px;height:48px;display:flex;align-items:center;justify-content:center;font-size:10px;color:#555;}');
   doc.write('.sign-line{border-top:1px solid #000;width:130px;text-align:center;padding-top:4px;font-size:11px;font-weight:bold;}');
@@ -475,10 +643,15 @@ function printCustomerReceipt(bill) {
   doc.write('<p>Branch: ' + bill.branch + ' Office</p><hr>');
   doc.write('<div>Bill No: <strong>' + bill.billNo + '</strong> | Date: ' + bill.date + '</div>');
   doc.write('<div>Customer: ' + bill.customer + (bill.mobile ? ' (' + bill.mobile + ')' : '') + '</div>');
+  doc.write('<div>Payment Mode: <strong>' + payMode.toUpperCase() + '</strong></div>');
   doc.write('<table><thead><tr><th>Item</th><th>MRP</th><th>JOS</th><th>Qty</th><th>Amt</th></tr></thead>');
   doc.write('<tbody>' + rows + '</tbody></table>');
-  doc.write('<div class="tot">Grand Total: ₹' + bill.totalJos.toFixed(2) + '</div>');
-  doc.write('<p style="margin-top:6px;">You Saved ₹' + bill.savings.toFixed(2) + ' on MRP!</p>');
+  if (disc > 0) {
+    doc.write('<div class="sub-row">Sub-Total: ₹' + subTotal.toFixed(2) + '</div>');
+    doc.write('<div class="sub-row">Offer / Less: -₹' + disc.toFixed(2) + '</div>');
+  }
+  doc.write('<div class="tot">Grand Total: ₹' + finalTotal.toFixed(2) + '</div>');
+  doc.write('<p style="margin-top:6px;">You Saved ₹' + savings.toFixed(2) + ' on MRP!</p>');
   doc.write('<div class="sign-area">');
   doc.write('<div class="stamp-box">SHOP STAMP</div>');
   doc.write('<div class="sign-line">Authorized Signatory</div>');
@@ -574,11 +747,7 @@ async function adjustStock() {
   }
 
   const delta = type === "ADD" ? qty : -qty;
-  if (branch === "Narsanda") {
-    item.narsanda = Math.max(0, Number(item.narsanda) + delta);
-  } else {
-    item.ajarpura = Math.max(0, Number(item.ajarpura) + delta);
-  }
+  adjustBranchStock(code, branch, delta);
 
   saveLocalData();
   await syncToGoogleSheet({
@@ -607,7 +776,6 @@ function clearStickers() {
   renderStickers();
 }
 
-// A4 Stickers with Both Barcode & QR Code for Instant 1080p Phone Scan
 function renderStickers() {
   const sheet = document.getElementById("print-area");
   sheet.innerHTML = stickerQueue.map((item, idx) => `
@@ -670,7 +838,7 @@ async function syncToGoogleSheet(payload) {
 
 async function fetchFromGoogleSheet(silent = false) {
   const url = getActiveScriptUrl();
-  if (!url || isSyncing) return;
+  if (!url || isSyncing || editingBillNo) return;
 
   try {
     isSyncing = true;
