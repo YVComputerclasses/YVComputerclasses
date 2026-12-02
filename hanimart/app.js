@@ -19,6 +19,7 @@ let editingOriginalBill = null;
 let stickerQueue = [];
 let autoSyncTimer = null;
 let isSyncing = false;
+let isFirstLoad = true;
 let html5QrScanner = null;
 let lastScanTime = 0;
 
@@ -29,6 +30,97 @@ function getActiveScriptUrl() {
   }
   return "";
 }
+
+// Clean Date Formatter (Converts "Wed Dec 02 2026 00:00:00 GMT+0530..." to "2026-12-02")
+function formatCleanDate(rawDate) {
+  if (!rawDate) return "";
+  const str = String(rawDate).trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+  const parsed = new Date(str);
+  if (!isNaN(parsed.getTime())) {
+    const yyyy = parsed.getFullYear();
+    const mm = String(parsed.getMonth() + 1).padStart(2, "0");
+    const dd = String(parsed.getDate()).padStart(2, "0");
+    return `${yyyy}-${mm}-${dd}`;
+  }
+  return str;
+}
+
+// =========================================================================
+// UI ANIMATION HELPERS (Ripple, Loaders, Toasts, Button Spinner)
+// =========================================================================
+document.addEventListener("click", function (e) {
+  const btn = e.target.closest(".btn, nav button");
+  if (!btn || btn.disabled) return;
+
+  const rect = btn.getBoundingClientRect();
+  const size = Math.max(rect.width, rect.height);
+  const x = e.clientX - rect.left - size / 2;
+  const y = e.clientY - rect.top - size / 2;
+
+  const wave = document.createElement("span");
+  wave.className = "ripple-wave";
+  wave.style.width = wave.style.height = size + "px";
+  wave.style.left = x + "px";
+  wave.style.top = y + "px";
+
+  const oldWave = btn.querySelector(".ripple-wave");
+  if (oldWave) oldWave.remove();
+  btn.appendChild(wave);
+  setTimeout(() => wave.remove(), 600);
+});
+
+function setTopLoading(active) {
+  const bar = document.getElementById("topProgressBar");
+  if (!bar) return;
+  if (active) bar.classList.add("active");
+  else bar.classList.remove("active");
+}
+
+function showGlobalLoader(text = "Loading Data...") {
+  const overlay = document.getElementById("globalLoader");
+  const label = document.getElementById("globalLoaderText");
+  if (label) label.innerText = text;
+  if (overlay) overlay.classList.add("show");
+}
+
+function hideGlobalLoader() {
+  const overlay = document.getElementById("globalLoader");
+  if (overlay) overlay.classList.remove("show");
+}
+
+function setBtnLoading(btnOrId, isLoading, loadingText = "Processing...") {
+  const btn = typeof btnOrId === "string" ? document.getElementById(btnOrId) : btnOrId;
+  if (!btn) return;
+  if (isLoading) {
+    if (!btn.dataset.origHtml) btn.dataset.origHtml = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = `<span class="btn-spinner"></span> ${loadingText}`;
+  } else {
+    btn.disabled = false;
+    if (btn.dataset.origHtml) {
+      btn.innerHTML = btn.dataset.origHtml;
+    }
+  }
+}
+
+function showToast(message, type = "success") {
+  const container = document.getElementById("toastContainer");
+  if (!container) return;
+
+  const icon = type === "error" ? "❌" : (type === "warn" ? "⚠️" : "✅");
+  const toast = document.createElement("div");
+  toast.className = `toast-msg ${type}`;
+  toast.innerHTML = `<span>${icon}</span><span>${message}</span>`;
+  container.appendChild(toast);
+
+  setTimeout(() => {
+    toast.classList.add("hide");
+    setTimeout(() => toast.remove(), 300);
+  }, 3200);
+}
+
+// =========================================================================
 
 window.onload = function () {
   document.getElementById("billDate").valueAsDate = new Date();
@@ -44,7 +136,7 @@ function startAutoSync() {
     setStatus("Auto-Sync: Local Mode", false);
     return;
   }
-  fetchFromGoogleSheet(true);
+  fetchFromGoogleSheet(false);
   autoSyncTimer = setInterval(() => {
     if (!document.hidden && !editingBillNo) {
       fetchFromGoogleSheet(true);
@@ -60,10 +152,14 @@ document.addEventListener("visibilitychange", function () {
 
 function setStatus(text, isOk = true) {
   const el = document.getElementById("syncStatus");
+  const txtEl = document.getElementById("syncStatusText");
   if (!el) return;
-  el.innerText = text;
+  if (txtEl) txtEl.innerText = text;
+  else el.innerText = text;
   el.style.background = isOk ? "#dcfce7" : "#fee2e2";
   el.style.color = isOk ? "#166534" : "#991b1b";
+  const dot = el.querySelector(".sync-dot");
+  if (dot) dot.style.background = isOk ? "#16a34a" : "#dc2626";
 }
 
 function saveLocalData() {
@@ -87,6 +183,7 @@ function updateBranchDisplay() {
   document.getElementById("billBranchLabel").innerText = branch;
   document.getElementById("adjBranch").value = branch;
   refreshAllUI();
+  showToast(`Switched to ${branch} Office`, "success");
 }
 
 function getBranchStock(item, branch) {
@@ -173,10 +270,11 @@ function refreshAllUI() {
     const payClass = payMode === "Udhar" ? "badge-low" : (payMode === "Online" ? "badge-online" : "badge-ok");
     const disc = Number(b.discount) || 0;
     const finalAmt = b.finalTotal !== undefined ? Number(b.finalTotal) : (Number(b.totalJos) - disc);
+    const cleanDate = formatCleanDate(b.date);
     return `
       <tr>
         <td><strong>${b.billNo}</strong></td>
-        <td>${b.date}</td>
+        <td style="white-space:nowrap;">${cleanDate}</td>
         <td>${b.branch}</td>
         <td>${b.customer} (${b.mobile || '-'})</td>
         <td><span class="badge ${payClass}">${payMode}</span></td>
@@ -186,7 +284,7 @@ function refreshAllUI() {
         <td style="white-space:nowrap;">
           <button class="btn btn-success btn-sm" onclick="reprintBillByNo('${b.billNo}')" title="Re-print Receipt">🖨️ Print</button>
           <button class="btn btn-primary btn-sm" onclick="startEditBill('${b.billNo}')" title="Edit Bill">✏️ Edit</button>
-          <button class="btn btn-danger btn-sm" onclick="deleteBillByNo('${b.billNo}')" title="Delete Bill">🗑️ Del</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteBillByNo(this, '${b.billNo}')" title="Delete Bill">🗑️ Del</button>
         </td>
       </tr>
     `;
@@ -205,10 +303,10 @@ function playBeep() {
   } catch (e) {}
 }
 
-// 1080p High-Resolution + Autofocus QR & Barcode Scanner
+// 1080p High-Resolution + Autofocus QR & Barcode Scanner (UNCHANGED)
 async function openCameraScanner() {
   if (typeof Html5Qrcode === "undefined") {
-    alert("Camera library load nathi thai, internet check karo.");
+    showToast("Camera library load nathi thai, internet check karo.", "error");
     return;
   }
 
@@ -256,7 +354,7 @@ async function openCameraScanner() {
           addCodeDirectlyToBill(found.code);
           closeCameraScanner();
         } else {
-          alert("Scanned Code stock ma nathi: " + scannedCode);
+          showToast("Scanned Code stock ma nathi: " + scannedCode, "error");
         }
       },
       () => {}
@@ -278,13 +376,13 @@ async function openCameraScanner() {
             addCodeDirectlyToBill(found.code);
             closeCameraScanner();
           } else {
-            alert("Scanned Code stock ma nathi: " + scannedCode);
+            showToast("Scanned Code stock ma nathi: " + scannedCode, "error");
           }
         },
         () => {}
       );
     } catch (err2) {
-      alert("Camera open nathi thayu. Website HTTPS par hoy ane Camera permission Allow hoy te check karo.\nError: " + err2);
+      showToast("Camera open nathi thayu. HTTPS ane Camera permission check karo.", "error");
       closeCameraScanner();
     }
   }
@@ -302,17 +400,44 @@ function closeCameraScanner() {
   }
 }
 
+// Helper: Finds item by exact code OR auto-prefixes "HSG-" when user types only digits (e.g. "1" -> "HSG-001" or "HSG-1")
+function resolveItemByManualOrScanCode(rawInput) {
+  const clean = String(rawInput || "").trim().toUpperCase();
+  if (!clean) return null;
+
+  // 1. Exact match (used by scanner or full code typing)
+  let found = inventory.find(i => i.code.toUpperCase() === clean);
+  if (found) return found;
+
+  // 2. If user typed only numbers (e.g. "1", "05", "001"), auto-match HSG-001 / HSG-1
+  if (/^\d+$/.test(clean)) {
+    const padded3 = "HSG-" + clean.padStart(3, "0");
+    const directPrefixed = "HSG-" + clean;
+    const numericVal = parseInt(clean, 10);
+
+    found = inventory.find(i => i.code.toUpperCase() === padded3) ||
+            inventory.find(i => i.code.toUpperCase() === directPrefixed) ||
+            inventory.find(i => {
+              const m = i.code.toUpperCase().match(/^HSG-0*(\d+)$/);
+              return m && parseInt(m[1], 10) === numericVal;
+            });
+    if (found) return found;
+  }
+
+  return null;
+}
+
 function handleScanEnter(e) {
   if (e.key === "Enter") {
-    const code = document.getElementById("scanInput").value.trim().toUpperCase();
-    if (!code) return;
-    const found = inventory.find(i => i.code.toUpperCase() === code);
+    const rawVal = document.getElementById("scanInput").value.trim();
+    if (!rawVal) return;
+    const found = resolveItemByManualOrScanCode(rawVal);
     if (found) {
       addCodeDirectlyToBill(found.code);
       document.getElementById("scanInput").value = "";
       document.getElementById("billItemSelect").value = "";
     } else {
-      alert("Item Code not found: " + code);
+      showToast("Item Code not found: " + rawVal.toUpperCase(), "error");
     }
   }
 }
@@ -327,14 +452,14 @@ function selectItemFromDropdown() {
 function addCodeDirectlyToBill(code) {
   const qty = parseInt(document.getElementById("billQty").value) || 1;
   if (qty <= 0) {
-    alert("Quantity 1 ke tenathi vadhu nakho.");
+    showToast("Quantity 1 ke tenathi vadhu nakho.", "warn");
     return;
   }
 
   const branch = document.getElementById("activeBranch").value;
-  const item = inventory.find(i => i.code.toUpperCase() === code.toUpperCase());
+  const item = resolveItemByManualOrScanCode(code);
   if (!item) {
-    alert("Item not found!");
+    showToast("Item not found: " + String(code).toUpperCase(), "error");
     return;
   }
 
@@ -344,12 +469,12 @@ function addCodeDirectlyToBill(code) {
   const newTotalQty = alreadyInBill + qty;
 
   if (availableStock <= 0) {
-    alert(`${branch} Office ma "${item.name}" (${item.code}) no stock 0 (Out of Stock) chhe!`);
+    showToast(`${branch} Office ma "${item.name}" no stock 0 chhe!`, "error");
     return;
   }
 
   if (newTotalQty > availableStock) {
-    alert(`${branch} Office ma "${item.name}" (${item.code}) no khali ${availableStock} stock available chhe! Tame ${newTotalQty} add nathi kari shakta.`);
+    showToast(`${branch} ma "${item.name}" no khali ${availableStock} stock j available chhe!`, "warn");
     return;
   }
 
@@ -365,7 +490,7 @@ function addCodeDirectlyToBill(code) {
     });
   }
   document.getElementById("billQty").value = 1;
-  renderBillTable();
+  renderBillTable(true);
 }
 
 function addItemToBill() {
@@ -374,7 +499,7 @@ function addItemToBill() {
   const code = scanVal || dropVal;
 
   if (!code) {
-    alert("Please scan an Item Code or select an item.");
+    showToast("Please scan an Item Code, enter number, or select an item.", "warn");
     return;
   }
 
@@ -389,7 +514,7 @@ function removeBillItem(index) {
   renderBillTable();
 }
 
-function renderBillTable() {
+function renderBillTable(animateLast = false) {
   const tbody = document.getElementById("billTableBody");
   let mrpTotal = 0;
   let josTotal = 0;
@@ -399,8 +524,9 @@ function renderBillTable() {
     const lineMrp = item.mrp * item.qty;
     mrpTotal += lineMrp;
     josTotal += lineJos;
+    const rowClass = (animateLast && idx === currentBillItems.length - 1) ? "row-enter" : "";
     return `
-      <tr>
+      <tr class="${rowClass}">
         <td>${item.code}</td>
         <td>${item.name}</td>
         <td>₹${item.mrp}</td>
@@ -425,6 +551,15 @@ function renderBillTable() {
   document.getElementById("billSubTotal").innerText = josTotal.toFixed(2);
   document.getElementById("billGrandTotal").innerText = finalPayable.toFixed(2);
   document.getElementById("billSavings").innerText = totalSavings.toFixed(2);
+
+  if (animateLast) {
+    const gtBox = document.getElementById("grandTotalBox");
+    if (gtBox) {
+      gtBox.classList.remove("total-pop");
+      void gtBox.offsetWidth;
+      gtBox.classList.add("total-pop");
+    }
+  }
 }
 
 function clearBill() {
@@ -441,7 +576,9 @@ function resetBillForm() {
   editingOriginalBill = null;
   document.getElementById("editBillBanner").style.display = "none";
   document.getElementById("billFormTitle").innerText = "New Customer Bill";
-  document.getElementById("saveBillBtn").innerText = "Save & Print Bill";
+  const saveBtn = document.getElementById("saveBillBtn");
+  saveBtn.dataset.origHtml = "Save &amp; Print Bill";
+  saveBtn.innerHTML = "Save &amp; Print Bill";
   clearBill();
   document.getElementById("custName").value = "";
   document.getElementById("custMobile").value = "";
@@ -452,6 +589,7 @@ function resetBillForm() {
 
 function cancelEditBill() {
   resetBillForm();
+  showToast("Bill edit cancelled", "warn");
 }
 
 function startEditBill(billNo) {
@@ -461,13 +599,12 @@ function startEditBill(billNo) {
   editingBillNo = bill.billNo;
   editingOriginalBill = JSON.parse(JSON.stringify(bill));
 
-  // Switch active office to bill's branch so stock check matches
   document.getElementById("activeBranch").value = bill.branch;
   document.getElementById("billBranchLabel").innerText = bill.branch;
   document.getElementById("adjBranch").value = bill.branch;
 
   document.getElementById("billNo").value = bill.billNo;
-  document.getElementById("billDate").value = bill.date;
+  document.getElementById("billDate").value = formatCleanDate(bill.date);
   document.getElementById("custName").value = bill.customer === "Walk-in Customer" ? "" : bill.customer;
   document.getElementById("custMobile").value = bill.mobile || "";
   document.getElementById("paymentMode").value = bill.paymentMode || "Cash";
@@ -484,11 +621,14 @@ function startEditBill(billNo) {
   document.getElementById("editingBillLabel").innerText = bill.billNo;
   document.getElementById("editBillBanner").style.display = "flex";
   document.getElementById("billFormTitle").innerText = "Edit Customer Bill";
-  document.getElementById("saveBillBtn").innerText = "Update & Print Bill";
+  const saveBtn = document.getElementById("saveBillBtn");
+  saveBtn.dataset.origHtml = "Update &amp; Print Bill";
+  saveBtn.innerHTML = "Update &amp; Print Bill";
 
   switchTab("billing", document.getElementById("nav-billing"));
   refreshAllUI();
   renderBillTable();
+  showToast(`Loaded ${bill.billNo} for editing`, "success");
 }
 
 function reprintBillByNo(billNo) {
@@ -497,7 +637,7 @@ function reprintBillByNo(billNo) {
   printCustomerReceipt(bill);
 }
 
-async function deleteBillByNo(billNo) {
+async function deleteBillByNo(btnEl, billNo) {
   const idx = bills.findIndex(b => b.billNo === billNo);
   if (idx === -1) return;
 
@@ -506,7 +646,7 @@ async function deleteBillByNo(billNo) {
     return;
   }
 
-  // Restore stock to branch
+  setBtnLoading(btnEl, true, "");
   (bill.items || []).forEach(bItem => {
     adjustBranchStock(bItem.code, bill.branch, Number(bItem.qty) || 0);
   });
@@ -516,12 +656,12 @@ async function deleteBillByNo(billNo) {
   await syncToGoogleSheet({ action: "DELETE_BILL", data: { billNo: bill.billNo, branch: bill.branch, items: bill.items } });
   generateBillNo();
   refreshAllUI();
-  alert(`Bill ${bill.billNo} Delete thai gayu ane stock pachho add thai gayo!`);
+  showToast(`Bill ${bill.billNo} deleted & stock restored!`, "success");
 }
 
 async function saveAndPrintBill() {
   if (currentBillItems.length === 0) {
-    alert("Please add at least one item to the bill.");
+    showToast("Please add at least one item to the bill.", "warn");
     return;
   }
 
@@ -531,78 +671,81 @@ async function saveAndPrintBill() {
     const invItem = inventory.find(i => i.code === bItem.code);
     const avail = invItem ? getEffectiveAvailableStock(invItem, branch) : 0;
     if (bItem.qty > avail) {
-      alert(`${branch} Office ma "${bItem.name}" no khali ${avail} stock j baki chhe!`);
+      showToast(`${branch} Office ma "${bItem.name}" no khali ${avail} stock j baki chhe!`, "error");
       return;
     }
   }
 
-  const billNo = document.getElementById("billNo").value;
-  const date = document.getElementById("billDate").value;
-  const customer = document.getElementById("custName").value.trim() || "Walk-in Customer";
-  const mobile = document.getElementById("custMobile").value.trim();
-  const paymentMode = document.getElementById("paymentMode").value;
+  setBtnLoading("saveBillBtn", true, "Saving Bill...");
 
-  let totalMrp = 0, totalJos = 0;
-  currentBillItems.forEach(bItem => {
-    totalMrp += bItem.mrp * bItem.qty;
-    totalJos += bItem.jos * bItem.qty;
-  });
+  try {
+    const billNo = document.getElementById("billNo").value;
+    const date = formatCleanDate(document.getElementById("billDate").value);
+    const customer = document.getElementById("custName").value.trim() || "Walk-in Customer";
+    const mobile = document.getElementById("custMobile").value.trim();
+    const paymentMode = document.getElementById("paymentMode").value;
 
-  let discount = parseFloat(document.getElementById("billDiscount").value) || 0;
-  if (discount < 0) discount = 0;
-  if (discount > totalJos) discount = totalJos;
-
-  const finalTotal = Math.max(0, totalJos - discount);
-  const savings = Math.max(0, totalMrp - finalTotal);
-
-  const billRecord = {
-    billNo,
-    date,
-    branch,
-    customer,
-    mobile,
-    paymentMode,
-    items: [...currentBillItems],
-    totalJos,
-    discount,
-    finalTotal,
-    savings
-  };
-
-  if (editingBillNo && editingOriginalBill) {
-    // 1. Restore old bill's stock first
-    (editingOriginalBill.items || []).forEach(oldItem => {
-      adjustBranchStock(oldItem.code, editingOriginalBill.branch, Number(oldItem.qty) || 0);
-    });
-
-    // 2. Deduct new bill's stock
+    let totalMrp = 0, totalJos = 0;
     currentBillItems.forEach(bItem => {
-      adjustBranchStock(bItem.code, branch, -(Number(bItem.qty) || 0));
+      totalMrp += bItem.mrp * bItem.qty;
+      totalJos += bItem.jos * bItem.qty;
     });
 
-    // 3. Replace bill in array
-    const existingIdx = bills.findIndex(b => b.billNo === editingBillNo);
-    if (existingIdx !== -1) {
-      bills[existingIdx] = billRecord;
+    let discount = parseFloat(document.getElementById("billDiscount").value) || 0;
+    if (discount < 0) discount = 0;
+    if (discount > totalJos) discount = totalJos;
+
+    const finalTotal = Math.max(0, totalJos - discount);
+    const savings = Math.max(0, totalMrp - finalTotal);
+
+    const billRecord = {
+      billNo,
+      date,
+      branch,
+      customer,
+      mobile,
+      paymentMode,
+      items: [...currentBillItems],
+      totalJos,
+      discount,
+      finalTotal,
+      savings
+    };
+
+    if (editingBillNo && editingOriginalBill) {
+      (editingOriginalBill.items || []).forEach(oldItem => {
+        adjustBranchStock(oldItem.code, editingOriginalBill.branch, Number(oldItem.qty) || 0);
+      });
+      currentBillItems.forEach(bItem => {
+        adjustBranchStock(bItem.code, branch, -(Number(bItem.qty) || 0));
+      });
+
+      const existingIdx = bills.findIndex(b => b.billNo === editingBillNo);
+      if (existingIdx !== -1) {
+        bills[existingIdx] = billRecord;
+      } else {
+        bills.push(billRecord);
+      }
+
+      saveLocalData();
+      await syncToGoogleSheet({ action: "EDIT_BILL", data: billRecord });
+      printCustomerReceipt(billRecord);
+      showToast(`Bill ${billNo} Updated Successfully!`, "success");
+      resetBillForm();
     } else {
+      currentBillItems.forEach(bItem => {
+        adjustBranchStock(bItem.code, branch, -(Number(bItem.qty) || 0));
+      });
+
       bills.push(billRecord);
+      saveLocalData();
+      await syncToGoogleSheet({ action: "NEW_BILL", data: billRecord });
+      printCustomerReceipt(billRecord);
+      showToast(`Bill ${billNo} Saved & Synced!`, "success");
+      resetBillForm();
     }
-
-    saveLocalData();
-    await syncToGoogleSheet({ action: "EDIT_BILL", data: billRecord });
-    printCustomerReceipt(billRecord);
-    resetBillForm();
-  } else {
-    // Normal New Bill
-    currentBillItems.forEach(bItem => {
-      adjustBranchStock(bItem.code, branch, -(Number(bItem.qty) || 0));
-    });
-
-    bills.push(billRecord);
-    saveLocalData();
-    await syncToGoogleSheet({ action: "NEW_BILL", data: billRecord });
-    printCustomerReceipt(billRecord);
-    resetBillForm();
+  } finally {
+    setBtnLoading("saveBillBtn", false);
   }
 }
 
@@ -623,6 +766,7 @@ function printCustomerReceipt(bill) {
   const finalTotal = bill.finalTotal !== undefined ? Number(bill.finalTotal) : (subTotal - disc);
   const savings = Number(bill.savings) || 0;
   const payMode = bill.paymentMode || "Cash";
+  const cleanDate = formatCleanDate(bill.date);
 
   const doc = win.document;
   doc.open();
@@ -641,7 +785,7 @@ function printCustomerReceipt(bill) {
   doc.write('<h2>Hani Stationery &amp; Gifts Mart</h2>');
   doc.write('<p>C/O JANGID ONLINE SERVICES</p>');
   doc.write('<p>Branch: ' + bill.branch + ' Office</p><hr>');
-  doc.write('<div>Bill No: <strong>' + bill.billNo + '</strong> | Date: ' + bill.date + '</div>');
+  doc.write('<div>Bill No: <strong>' + bill.billNo + '</strong> | Date: ' + cleanDate + '</div>');
   doc.write('<div>Customer: ' + bill.customer + (bill.mobile ? ' (' + bill.mobile + ')' : '') + '</div>');
   doc.write('<div>Payment Mode: <strong>' + payMode.toUpperCase() + '</strong></div>');
   doc.write('<table><thead><tr><th>Item</th><th>MRP</th><th>JOS</th><th>Qty</th><th>Amt</th></tr></thead>');
@@ -685,18 +829,23 @@ async function saveEditedItem() {
   const item = inventory.find(i => i.code === code);
   if (!item) return;
 
-  item.name = document.getElementById("editName").value.trim();
-  item.mrp = parseFloat(document.getElementById("editMrp").value) || 0;
-  item.jos = parseFloat(document.getElementById("editJos").value) || 0;
-  item.narsanda = parseInt(document.getElementById("editNarStock").value) || 0;
-  item.ajarpura = parseInt(document.getElementById("editAjaStock").value) || 0;
-  item.alert = parseInt(document.getElementById("editAlert").value) || 10;
+  setBtnLoading("saveEditItemBtn", true, "Updating...");
+  try {
+    item.name = document.getElementById("editName").value.trim();
+    item.mrp = parseFloat(document.getElementById("editMrp").value) || 0;
+    item.jos = parseFloat(document.getElementById("editJos").value) || 0;
+    item.narsanda = parseInt(document.getElementById("editNarStock").value) || 0;
+    item.ajarpura = parseInt(document.getElementById("editAjaStock").value) || 0;
+    item.alert = parseInt(document.getElementById("editAlert").value) || 10;
 
-  saveLocalData();
-  await syncToGoogleSheet({ action: "EDIT_ITEM", data: item });
-  closeEditModal();
-  refreshAllUI();
-  alert("Item Updated Successfully!");
+    saveLocalData();
+    await syncToGoogleSheet({ action: "EDIT_ITEM", data: item });
+    closeEditModal();
+    refreshAllUI();
+    showToast("Item Updated Successfully!", "success");
+  } finally {
+    setBtnLoading("saveEditItemBtn", false);
+  }
 }
 
 async function addNewProduct() {
@@ -709,25 +858,30 @@ async function addNewProduct() {
   const alertVal = parseInt(document.getElementById("newAlert").value) || 10;
 
   if (!code || !name || isNaN(mrp) || isNaN(jos)) {
-    alert("Please fill Code, Name, MRP, and JOS Price properly.");
+    showToast("Please fill Code, Name, MRP, and JOS Price properly.", "warn");
     return;
   }
   if (inventory.some(i => i.code.toUpperCase() === code)) {
-    alert("This Item Code already exists!");
+    showToast("This Item Code already exists!", "error");
     return;
   }
 
-  const newItem = { code, name, mrp, jos, narsanda, ajarpura, alert: alertVal };
-  inventory.push(newItem);
-  saveLocalData();
-  await syncToGoogleSheet({ action: "NEW_ITEM", data: newItem });
-  refreshAllUI();
+  setBtnLoading("addNewProdBtn", true, "Saving...");
+  try {
+    const newItem = { code, name, mrp, jos, narsanda, ajarpura, alert: alertVal };
+    inventory.push(newItem);
+    saveLocalData();
+    await syncToGoogleSheet({ action: "NEW_ITEM", data: newItem });
+    refreshAllUI();
 
-  document.getElementById("newCode").value = "";
-  document.getElementById("newName").value = "";
-  document.getElementById("newMrp").value = "";
-  document.getElementById("newJos").value = "";
-  alert("Item Added Successfully!");
+    document.getElementById("newCode").value = "";
+    document.getElementById("newName").value = "";
+    document.getElementById("newMrp").value = "";
+    document.getElementById("newJos").value = "";
+    showToast(`Item ${code} Added Successfully!`, "success");
+  } finally {
+    setBtnLoading("addNewProdBtn", false);
+  }
 }
 
 async function adjustStock() {
@@ -742,21 +896,26 @@ async function adjustStock() {
 
   const avail = getBranchStock(item, branch);
   if (type === "LESS" && qty > avail) {
-    alert(`${branch} Office ma khali ${avail} stock available chhe, ${qty} LESS nahi thay!`);
+    showToast(`${branch} Office ma khali ${avail} stock available chhe!`, "error");
     return;
   }
 
-  const delta = type === "ADD" ? qty : -qty;
-  adjustBranchStock(code, branch, delta);
+  setBtnLoading("adjStockBtn", true, "Updating...");
+  try {
+    const delta = type === "ADD" ? qty : -qty;
+    adjustBranchStock(code, branch, delta);
 
-  saveLocalData();
-  await syncToGoogleSheet({
-    action: "STOCK_LOG",
-    data: { branch, code, name: item.name, type, qty, remarks }
-  });
-  refreshAllUI();
-  document.getElementById("adjRemarks").value = "";
-  alert(`Stock Updated (${type} ${qty}) for ${branch} Office!`);
+    saveLocalData();
+    await syncToGoogleSheet({
+      action: "STOCK_LOG",
+      data: { branch, code, name: item.name, type, qty, remarks }
+    });
+    refreshAllUI();
+    document.getElementById("adjRemarks").value = "";
+    showToast(`Stock Updated (${type} ${qty}) for ${branch}!`, "success");
+  } finally {
+    setBtnLoading("adjStockBtn", false);
+  }
 }
 
 function addStickersToSheet() {
@@ -769,6 +928,7 @@ function addStickersToSheet() {
     stickerQueue.push(item);
   }
   renderStickers();
+  showToast(`${qty} stickers added to sheet`, "success");
 }
 
 function clearStickers() {
@@ -807,7 +967,7 @@ function renderStickers() {
 
 function printStickers() {
   if (stickerQueue.length === 0) {
-    alert("Please add stickers to the A4 sheet first.");
+    showToast("Please add stickers to the A4 sheet first.", "warn");
     return;
   }
   window.print();
@@ -818,6 +978,7 @@ async function syncToGoogleSheet(payload) {
   if (!url) return;
   try {
     isSyncing = true;
+    setTopLoading(true);
     setStatus("Auto-Syncing...", true);
     await fetch(url, {
       method: "POST",
@@ -831,6 +992,7 @@ async function syncToGoogleSheet(payload) {
     }, 1500);
   } catch (err) {
     isSyncing = false;
+    setTopLoading(false);
     console.error("Sync error:", err);
     setStatus("Sync Failed (Local Saved)", false);
   }
@@ -842,7 +1004,11 @@ async function fetchFromGoogleSheet(silent = false) {
 
   try {
     isSyncing = true;
-    if (!silent) setStatus("Auto-Syncing...", true);
+    setTopLoading(true);
+    if (!silent) {
+      setStatus("Auto-Syncing...", true);
+      if (isFirstLoad) showGlobalLoader("Syncing Stock & Bills...");
+    }
     const cacheBusterUrl = url + (url.includes("?") ? "&" : "?") + "t=" + Date.now();
     const res = await fetch(cacheBusterUrl);
     const data = await res.json();
@@ -852,7 +1018,10 @@ async function fetchFromGoogleSheet(silent = false) {
         inventory = data.items;
       }
       if (Array.isArray(data.bills)) {
-        bills = data.bills;
+        bills = data.bills.map(b => ({
+          ...b,
+          date: formatCleanDate(b.date)
+        }));
       }
       saveLocalData();
       generateBillNo();
@@ -867,5 +1036,8 @@ async function fetchFromGoogleSheet(silent = false) {
     setStatus("Auto-Sync Offline", false);
   } finally {
     isSyncing = false;
+    isFirstLoad = false;
+    setTopLoading(false);
+    hideGlobalLoader();
   }
 }

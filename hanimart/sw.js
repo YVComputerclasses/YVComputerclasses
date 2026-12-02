@@ -1,5 +1,4 @@
-// Jab bhi naya update karein, bas niche "v3" ko "v4", "v5" kar dein:
-const CACHE_NAME = "hsg-pos-v3";
+const CACHE_NAME = "hsg-pos-v1.0.0";
 
 const ASSETS_TO_CACHE = [
   "./",
