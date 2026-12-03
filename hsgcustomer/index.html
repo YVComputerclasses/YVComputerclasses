@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Hani Stationery &amp; Gifts Mart - Online Store</title>
+  <link rel="icon" type="image/png" href="products/default.png" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0f4c81" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <style>
+    :root {
+      --primary: #0f4c81;
+      --primary-dark: #09355c;
+      --secondary: #1b6ca8;
+      --accent: #e67e22;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #1e293b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 98px; overflow-x: hidden; }
+
+    /* Top Slim Sync Bar */
+    .top-sync-bar {
+      position: fixed;
+      top: 0; left: 0; height: 3.5px; width: 100%;
+      background: linear-gradient(90deg, #38bdf8, #fbbf24, #22c55e, #38bdf8);
+      background-size: 200% 100%;
+      z-index: 9999;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+    .top-sync-bar.active { opacity: 1; animation: gradientFlow 1.2s linear infinite; }
+    @keyframes gradientFlow {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 200% 50%; }
+    }
+
+    /* Header */
+    header {
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      color: #fff;
+      padding: 12px 14px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 6px 20px rgba(15, 76, 129, 0.24);
+    }
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+    .brand-wrap { display: flex; align-items: center; gap: 9px; }
+    .brand-logo {
+      width: 38px; height: 38px; border-radius: 50%;
+      background: #fff; padding: 2px; object-fit: cover;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    }
+    .brand h1 { font-size: 1.02rem; font-weight: 800; line-height: 1.15; }
+    .brand p { font-size: 0.7rem; opacity: 0.92; }
+
+    .header-btns { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .branch-select {
+      background: rgba(255,255,255,0.18);
+      backdrop-filter: blur(6px);
+      color: #fff;
+      border: 1.5px solid rgba(255,255,255,0.35);
+      padding: 6px 9px;
+      border-radius: 9px;
+      font-weight: 700;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .branch-select option { color: #0f172a; }
+    .hdr-btn {
+      border: none;
+      padding: 6px 10px;
+      border-radius: 9px;
+      font-weight: 800;
+      font-size: 0.78rem;
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    .hdr-btn:active { transform: scale(0.94); }
+
+    /* Offer Ticker */
+    .offer-ticker {
+      background: linear-gradient(90deg, #fef3c7, #fde68a, #fef3c7);
+      color: #92400e;
+      padding: 8px 14px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-align: center;
+      border-bottom: 1px solid #f59e0b44;
+    }
+
+    /* Search Bar */
+    .search-bar { padding: 11px 15px 6px; max-width: 1100px; margin: 0 auto; }
+    .search-bar input {
+      width: 100%;
+      padding: 11px 15px;
+      border-radius: 13px;
+      border: 1.5px solid #cbd5e1;
+      font-size: 0.94rem;
+      background: #fff;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .search-bar input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3.5px rgba(15, 76, 129, 0.14);
+    }
+
+    /* Trust Assurance Strip */
+    .trust-wrap { max-width: 1100px; margin: 6px auto; padding: 0 15px; }
+    .trust-card {
+      background: linear-gradient(135deg, #ecfdf5, #eff6ff);
+      border: 1.5px solid #bfdbfe;
+      border-radius: 12px;
+      padding: 10px 13px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+    }
+    .trust-links { display: flex; gap: 6px; flex-wrap: wrap; }
+    .trust-links a, .trust-links button {
+      text-decoration: none;
+      border: none;
+      padding: 5px 10px;
+      border-radius: 7px;
+      font-weight: 700;
+      font-size: 0.76rem;
+      cursor: pointer;
+    }
+
+    /* Free Delivery Progress Meter */
+    .delivery-meter { max-width: 1100px; margin: 6px auto; padding: 0 15px; }
+    .meter-box {
+      background: #fff;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+      font-size: 0.81rem;
+      font-weight: 600;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+    }
+    .progress-track {
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 10px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #f59e0b, #22c55e);
+      border-radius: 10px;
+      transition: width 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* Product Grid & Card Animations */
+    .grid {
+      max-width: 1100px;
+      margin: 12px auto;
+      padding: 0 15px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(162px, 1fr));
+      gap: 12px;
+    }
+    .product-card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 11px;
+      border: 1px solid #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.05);
+      opacity: 0;
+      transform: translateY(18px) scale(0.97);
+      animation: cardPopIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease;
+    }
+    .product-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 24px rgba(15, 76, 129, 0.13);
+    }
+    @keyframes cardPopIn {
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Skeleton Loader */
+    .skeleton-card { background: #fff; border-radius: 14px; padding: 12px; border: 1px solid #e2e8f0; }
+    .skel-box {
+      background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.3s infinite linear;
+      border-radius: 8px;
+    }
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    .badge-offer {
+      position: absolute;
+      top: 8px; left: 8px; z-index: 2;
+      background: linear-gradient(135deg, #ef4444, #dc2626);
+      color: #fff;
+      font-size: 0.67rem;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 7px;
+      box-shadow: 0 3px 8px rgba(220, 38, 38, 0.35);
+      animation: pulseBadge 2s infinite;
+    }
+    @keyframes pulseBadge {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+
+    .badge-combo {
+      background: #dcfce7;
+      color: #166534;
+      font-size: 0.71rem;
+      font-weight: 700;
+      padding: 4px 7px;
+      border-radius: 7px;
+      margin-top: 5px;
+      border: 1px dashed #16a34a;
+    }
+
+    .item-img-wrap {
+      height: 105px;
+      background: #f8fafc;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 8px;
+      overflow: hidden;
+      padding: 6px;
+    }
+    .item-img-wrap img {
+      width: 100%; height: 100%; object-fit: contain;
+      transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .product-card:hover .item-img-wrap img { transform: scale(1.08); }
+
+    .item-code { font-size: 0.69rem; color: #64748b; font-weight: 700; }
+    .item-name { font-size: 0.89rem; font-weight: 700; margin: 2px 0 6px; line-height: 1.26; color: #0f172a; }
+    .price-row { display: flex; align-items: baseline; gap: 6px; margin-bottom: 5px; }
+    .sell-price { font-size: 1.1rem; font-weight: 800; color: var(--primary); }
+    .mrp-price { font-size: 0.77rem; color: #94a3b8; text-decoration: line-through; }
+    .stock-tag { font-size: 0.71rem; font-weight: 700; color: var(--success); margin-bottom: 8px; }
+    .stock-out { color: var(--danger); }
+
+    /* Ripple Buttons */
+    .btn-add {
+      position: relative;
+      overflow: hidden;
+      width: 100%;
+      padding: 9px;
+      border: none;
+      border-radius: 9px;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      color: #fff;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .btn-add:active:not(:disabled) { transform: scale(0.94); }
+    .btn-add:disabled { background: #cbd5e1; color: #64748b; cursor: not-allowed; }
+
+    .ripple-wave {
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.48);
+      transform: scale(0);
+      animation: rippleAnim 0.55s linear;
+      pointer-events: none;
+    }
+    @keyframes rippleAnim {
+      to { transform: scale(4); opacity: 0; }
+    }
+
+    .qty-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #eff6ff;
+      border: 1.5px solid var(--primary);
+      border-radius: 9px;
+      overflow: hidden;
+      animation: popScale 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    @keyframes popScale {
+      0% { transform: scale(0.9); }
+      60% { transform: scale(1.04); }
+      100% { transform: scale(1); }
+    }
+    .qty-controls button {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      width: 35px; height: 33px;
+      font-size: 1.12rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .qty-controls span { font-weight: 800; color: var(--primary); font-size: 0.94rem; }
+
+    /* Floating Spring Cart Bar */
+    .cart-bar {
+      position: fixed;
+      bottom: 14px; left: 14px; right: 14px;
+      max-width: 600px;
+      margin: 0 auto;
+      background: linear-gradient(135deg, #16a34a, #15803d);
+      color: #fff;
+      padding: 13px 18px;
+      border-radius: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 12px 28px rgba(22, 163, 74, 0.38);
+      z-index: 200;
+      cursor: pointer;
+      transform: translateY(130%);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.38s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.28s ease;
+    }
+    .cart-bar.visible { transform: translateY(0); opacity: 1; pointer-events: all; }
+    .cart-bump { animation: cartBumpAnim 0.32s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    @keyframes cartBumpAnim {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.04); }
+      100% { transform: scale(1); }
+    }
+
+    /* Slide-Up Modals */
+    .modal {
+      display: flex;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      z-index: 500;
+      justify-content: center;
+      align-items: flex-end;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s ease;
+    }
+    .modal.open { opacity: 1; pointer-events: all; }
+    .modal-sheet {
+      background: #fff;
+      width: 100%;
+      max-width: 550px;
+      max-height: 92vh;
+      overflow-y: auto;
+      border-radius: 22px 22px 0 0;
+      padding: 20px;
+      transform: translateY(100%);
+      transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .modal.open .modal-sheet { transform: translateY(0); }
+
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 0.82rem; font-weight: 700; margin-bottom: 4px; color: #334155; }
+    .form-group input, .form-group select, .form-group textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 9px;
+      font-size: 0.92rem;
+    }
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(15, 76, 129, 0.14);
+    }
+
+    .upi-box {
+      background: #f8fafc;
+      border: 2px dashed var(--primary);
+      border-radius: 14px;
+      padding: 14px;
+      text-align: center;
+      margin: 12px 0;
+    }
+    .upi-box img { width: 170px; height: 170px; margin: 8px auto; display: block; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+    .btn-pay-upi {
+      display: inline-block;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      color: #fff;
+      text-decoration: none;
+      padding: 10px 18px;
+      border-radius: 9px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      margin-top: 6px;
+    }
+    .btn-submit-order {
+      position: relative;
+      overflow: hidden;
+      width: 100%;
+      padding: 14px;
+      background: linear-gradient(135deg, #16a34a, #15803d);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      margin-top: 8px;
+      box-shadow: 0 6px 18px rgba(22, 163, 74, 0.3);
+    }
+    .btn-submit-order:disabled { opacity: 0.7; cursor: not-allowed; }
+
+    /* Toast Notification */
+    .toast-box {
+      position: fixed;
+      top: 72px; left: 50%;
+      transform: translateX(-50%) translateY(-20px);
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 30px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.25);
+      z-index: 9998;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+      white-space: nowrap;
+    }
+    .toast-box.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media print {
+      body * { visibility: hidden; }
+      #printableReceipt, #printableReceipt * { visibility: visible; }
+      #printableReceipt { position: fixed; left: 0; top: 0; width: 100%; border: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="topSyncBar" class="top-sync-bar"></div>
+  <div id="toastBox" class="toast-box"></div>
+
+  <header>
+    <div class="header-top">
+      <div class="brand-wrap">
+        <img src="products/default.png" alt="Logo" class="brand-logo" onerror="this.style.display='none'" />
+        <div class="brand">
+          <h1>Hani Stationery &amp; Gifts</h1>
+          <p>C/O Jangid Online Services • Prepaid Store</p>
+        </div>
+      </div>
+      <div class="header-btns">
+        <select id="branchSelect" class="branch-select" onchange="changeBranch()">
+          <option value="Narsanda">📍 Narsanda</option>
+          <option value="Ajarpura">📍 Ajarpura</option>
+        </select>
+        <button class="hdr-btn" onclick="openMyOrders()" style="background:#fbbf24; color:#0f172a;">📦 My Orders</button>
+        <button class="hdr-btn" onclick="openHelpManual()" style="background:#ffffff; color:#0f4c81;">📖 Guide</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="offer-ticker" id="offerTicker">
+    🚚 ₹2000+ ni kharidi par 2 KM sudhi FREE Home Delivery!
+  </div>
+
+  <div class="search-bar">
+    <input type="text" id="searchInput" placeholder="🔍 Notebook, Pen, Gift, Patiya ke Code search karo..." oninput="renderProducts()" />
+  </div>
+
+  <!-- TRUST & ANTI-FRAUD ASSURANCE STRIP -->
+  <div class="trust-wrap">
+    <div class="trust-card">
+      <div style="display:flex; align-items:center; gap:8px;">
+        <span style="font-size:1.35rem;">🛡️</span>
+        <div>
+          <strong style="color:#0f4c81; font-size:0.83rem;">100% Trusted Local Store • No Fraud Guarantee</strong>
+          <div style="color:#334155;">📍 Offices: <strong>Narsanda &amp; Ajarpura</strong> (C/O Jangid Online Services)</div>
+        </div>
+      </div>
+      <div class="trust-links">
+        <a href="tel:+919426959052" style="background:#0f4c81; color:#fff;">📞 Call Shop</a>
+        <a href="https://wa.me/919426959052?text=Hello%20Hani%20Mart,%20mare%20online%20order%20vishe%20puchhvu%20chhe" target="_blank" style="background:#16a34a; color:#fff;">💬 WhatsApp</a>
+        <button onclick="openHelpManual()" style="background:#f59e0b; color:#0f172a;">📖 Order Guide</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="delivery-meter">
+    <div class="meter-box">
+      <div id="meterText">🚚 ₹2000 ni kharidi par 2 KM FREE Delivery melvo!</div>
+      <div class="progress-track"><div class="progress-fill" id="meterFill"></div></div>
+    </div>
+  </div>
+
+  <!-- Skeleton Loader Cards -->
+  <div class="grid" id="productGrid">
+    <div class="skeleton-card"><div class="skel-box" style="height:105px; margin-bottom:10px;"></div><div class="skel-box" style="height:14px; width:50%; margin-bottom:8px;"></div><div class="skel-box" style="height:18px; width:85%; margin-bottom:10px;"></div><div class="skel-box" style="height:34px;"></div></div>
+    <div class="skeleton-card"><div class="skel-box" style="height:105px; margin-bottom:10px;"></div><div class="skel-box" style="height:14px; width:50%; margin-bottom:8px;"></div><div class="skel-box" style="height:18px; width:85%; margin-bottom:10px;"></div><div class="skel-box" style="height:34px;"></div></div>
+    <div class="skeleton-card"><div class="skel-box" style="height:105px; margin-bottom:10px;"></div><div class="skel-box" style="height:14px; width:50%; margin-bottom:8px;"></div><div class="skel-box" style="height:18px; width:85%; margin-bottom:10px;"></div><div class="skel-box" style="height:34px;"></div></div>
+    <div class="skeleton-card"><div class="skel-box" style="height:105px; margin-bottom:10px;"></div><div class="skel-box" style="height:14px; width:50%; margin-bottom:8px;"></div><div class="skel-box" style="height:18px; width:85%; margin-bottom:10px;"></div><div class="skel-box" style="height:34px;"></div></div>
+  </div>
+
+  <!-- Floating Animated Cart Bar -->
+  <div class="cart-bar" id="cartBar" onclick="openCheckout()">
+    <div>
+      <strong id="cartCountText">0 Items</strong> • <span id="cartSavingsText" style="font-size:0.82rem;">Saved ₹0</span>
+      <div style="font-size:1.08rem; font-weight:800;">Total: ₹<span id="cartTotalText">0</span></div>
+    </div>
+    <div style="font-weight:800; background:rgba(255,255,255,0.22); padding:9px 15px; border-radius:11px;">
+      Checkout &amp; Pay &rarr;
+    </div>
+  </div>
+
+  <!-- 1. CHECKOUT & PREPAID UPI MODAL -->
+  <div class="modal" id="checkoutModal">
+    <div class="modal-sheet">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h2 style="color:var(--primary); font-size:1.15rem;">🛒 Order &amp; Online Payment</h2>
+        <button onclick="closeCheckout()" style="border:none; background:#fee2e2; color:#dc2626; padding:6px 12px; border-radius:9px; font-weight:800; cursor:pointer;">✕ Close</button>
+      </div>
+
+      <div id="checkoutCartList" style="background:#f8fafc; padding:11px; border-radius:11px; margin-bottom:12px; font-size:0.86rem; border:1px solid #e2e8f0;"></div>
+
+      <div class="form-group">
+        <label>Delivery Method</label>
+        <select id="deliveryType" onchange="recalculateTotals()">
+          <option value="PICKUP">🏪 Store Pickup (Free - Narsanda / Ajarpura)</option>
+          <option value="DELIVERY">🚚 Home Delivery (2 KM Free on ₹2000+)</option>
+        </select>
+      </div>
+
+      <div id="deliveryAddressBox" style="display:none; background:#fffbeb; padding:11px; border-radius:11px; border:1px solid #fde68a; margin-bottom:12px;">
+        <div class="form-group">
+          <label>Tamaru Location / Distance Check (2 KM Limit)</label>
+          <button type="button" onclick="checkGpsDistance()" style="background:#0f4c81; color:#fff; border:none; padding:8px 13px; border-radius:8px; font-size:0.82rem; font-weight:700; cursor:pointer;">📍 Auto-Check My GPS Distance</button>
+          <span id="gpsResult" style="display:block; font-size:0.8rem; font-weight:700; margin-top:6px; color:#166534;"></span>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label>Full Home Address (Society / Faliyu / Landmark)</label>
+          <textarea id="custAddress" rows="2" placeholder="Ghar no, Faliyu, Gam nu naam..."></textarea>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Customer Full Name *</label>
+        <input type="text" id="custName" placeholder="Tamaru naam lakho" required />
+      </div>
+
+      <div class="form-group">
+        <label>WhatsApp Mobile Number *</label>
+        <input type="tel" id="custMobile" maxlength="10" placeholder="10-digit mobile number" required />
+      </div>
+
+      <div class="upi-box">
+        <div style="font-weight:800; color:var(--primary); font-size:0.95rem;">Step 1: Scan QR &amp; Pay ₹<span id="upiPayAmount">0</span></div>
+        <div style="font-size:0.75rem; color:#64748b;">(Fake orders rokva mate khali Prepaid Online Payment chalu chhe)</div>
+        <img id="upiQrImg" src="" alt="UPI QR Code" />
+        <a id="upiDeepLink" href="#" class="btn-pay-upi">📲 Open GPay / PhonePe / Paytm</a>
+        <div style="font-size:0.76rem; color:#475569; margin-top:7px;">UPI ID: <strong id="displayUpiId">9426959052@ybl</strong></div>
+      </div>
+
+      <div class="form-group">
+        <label>Step 2: Payment pachi 12-Digit UPI Ref / UTR Number Nakho *</label>
+        <input type="text" id="utrNumber" maxlength="16" placeholder="e.g. 433812345678 (Payment screenshot mathi)" />
+      </div>
+
+      <button class="btn-submit-order" id="submitOrderBtn" onclick="submitPrepaidOrder()">✅ Verify Payment &amp; Confirm Order</button>
+    </div>
+  </div>
+
+  <!-- 2. DIGITAL RECEIPT PROOF MODAL -->
+  <div class="modal" id="receiptModal">
+    <div class="modal-sheet" style="text-align:center;">
+      <div id="printableReceipt" style="border:2px solid #0f4c81; border-radius:14px; padding:16px; background:#fff; text-align:left;">
+        <div style="text-align:center; border-bottom:1.5px dashed #cbd5e1; padding-bottom:10px; margin-bottom:10px;">
+          <div style="background:#dcfce7; color:#166534; display:inline-block; padding:4px 12px; border-radius:20px; font-size:0.76rem; font-weight:800; margin-bottom:6px;">✅ PAYMENT RECEIVED • ORDER CONFIRMED</div>
+          <h3 style="color:#0f4c81; font-size:1.1rem;">Hani Stationery &amp; Gifts Mart</h3>
+          <p style="font-size:0.74rem; color:#64748b;">C/O JANGID ONLINE SERVICES • +91 94269 59052</p>
+        </div>
+        <div id="receiptContent" style="font-size:0.86rem; line-height:1.58;"></div>
+      </div>
+
+      <div style="display:flex; gap:10px; margin-top:14px;">
+        <button onclick="window.print()" style="flex:1; padding:12px; background:#0f4c81; color:#fff; border:none; border-radius:10px; font-weight:700; cursor:pointer;">🖨️ Save / Print Proof</button>
+        <button id="receiptWaBtn" style="flex:1; padding:12px; background:#16a34a; color:#fff; border:none; border-radius:10px; font-weight:700; cursor:pointer;">📲 Send WhatsApp</button>
+      </div>
+      <button onclick="document.getElementById('receiptModal').classList.remove('open')" style="width:100%; margin-top:8px; padding:10px; background:#f1f5f9; color:#334155; border:none; border-radius:10px; font-weight:700; cursor:pointer;">Done</button>
+    </div>
+  </div>
+
+  <!-- 3. MY ORDERS HISTORY MODAL (LAST MONTH + ALL ORDERS) -->
+  <div class="modal" id="myOrdersModal">
+    <div class="modal-sheet">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h2 style="color:var(--primary); font-size:1.15rem;">📦 My Order History</h2>
+        <button onclick="document.getElementById('myOrdersModal').classList.remove('open')" style="border:none; background:#fee2e2; color:#dc2626; padding:6px 12px; border-radius:9px; font-weight:800; cursor:pointer;">✕ Close</button>
+      </div>
+
+      <div style="display:flex; gap:8px; margin-bottom:12px;">
+        <input type="tel" id="historyMobileInput" maxlength="10" placeholder="Enter 10-digit Mobile Number..." style="flex:1; padding:10px; border:1.5px solid #cbd5e1; border-radius:9px;" />
+        <button onclick="searchOrderHistory()" style="background:#0f4c81; color:#fff; border:none; padding:0 16px; border-radius:9px; font-weight:700; cursor:pointer;">Search</button>
+      </div>
+
+      <div style="display:flex; gap:8px; margin-bottom:12px;">
+        <button onclick="filterHistoryRange('30')" id="btnFilter30" style="flex:1; padding:8px; border-radius:8px; border:1.5px solid #0f4c81; background:#0f4c81; color:#fff; font-weight:700; font-size:0.8rem; cursor:pointer;">Last 30 Days (1 Month)</button>
+        <button onclick="filterHistoryRange('ALL')" id="btnFilterAll" style="flex:1; padding:8px; border-radius:8px; border:1.5px solid #cbd5e1; background:#fff; color:#334155; font-weight:700; font-size:0.8rem; cursor:pointer;">All Orders</button>
+      </div>
+
+      <div id="myOrdersList" style="max-height:55vh; overflow-y:auto;"></div>
+    </div>
+  </div>
+
+  <!-- 4. 3-LANGUAGE CUSTOMER MANUAL MODAL (GUJARATI DEFAULT, HINDI, ENGLISH) -->
+  <div class="modal" id="helpManualModal">
+    <div class="modal-sheet">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h2 style="color:#0f4c81; font-size:1.15rem;">📖 Customer Shopping Manual</h2>
+        <button onclick="document.getElementById('helpManualModal').classList.remove('open')" style="border:none; background:#fee2e2; color:#dc2626; padding:6px 12px; border-radius:9px; font-weight:800; cursor:pointer;">✕ Close</button>
+      </div>
+
+      <div style="display:flex; gap:8px; margin-bottom:14px; background:#f1f5f9; padding:5px; border-radius:10px;">
+        <button id="langBtn-gu" onclick="switchManualLang('gu')" style="flex:1; padding:8px; border:none; border-radius:8px; background:#0f4c81; color:#fff; font-weight:800; font-size:0.84rem; cursor:pointer;">ગુજરાતી</button>
+        <button id="langBtn-hi" onclick="switchManualLang('hi')" style="flex:1; padding:8px; border:none; border-radius:8px; background:transparent; color:#334155; font-weight:700; font-size:0.84rem; cursor:pointer;">हिंदी</button>
+        <button id="langBtn-en" onclick="switchManualLang('en')" style="flex:1; padding:8px; border:none; border-radius:8px; background:transparent; color:#334155; font-weight:700; font-size:0.84rem; cursor:pointer;">English</button>
+      </div>
+
+      <!-- GUJARATI (DEFAULT) -->
+      <div id="manualContent-gu" style="font-size:0.88rem; line-height:1.6; color:#1e293b;">
+        <div style="background:#ecfdf5; border:1px solid #a7f3d0; padding:10px; border-radius:10px; margin-bottom:12px;">
+          <strong style="color:#065f46;">🛡️ 100% સુરક્ષિત અને વિશ્વાસપાત્ર લોકલ સ્ટોર:</strong><br>
+          આ <b>Hani Stationery &amp; Gifts Mart (C/O Jangid Online Services)</b> ની ઓફિશિયલ વેબસાઈટ છે. અમારી બંને ઓફિસ <b>નરસંડા</b> અને <b>અજરપુરા</b> ખાતે આવેલી છે. પેમેન્ટ કર્યા પછી તરત જ તમને પાક્કું ડિજિટલ બિલ (E-Receipt) અને WhatsApp કન્ફર્મેશન મળે છે.
+        </div>
+        <p><b>Step 1: ઓફિસ પસંદ કરો</b><br>ઉપરથી તમારી નજીકની ઓફિસ (<b>Narsanda</b> અથવા <b>Ajarpura</b>) પસંદ કરો જેથી લાઈવ સ્ટોક દેખાય.</p><br>
+        <p><b>Step 2: વસ્તુઓ કાર્ટમાં ઉમેરો (+ Add to Cart)</b><br>તમારે જોઈતી નોટબુક, પેન કે ગિફ્ટ આઈટમ શોધો. MRP કરતાં ઓછા <b>JOS Offer Rate</b> અને ફ્રી ગિફ્ટ ઓફરનો લાભ લો.</p><br>
+        <p><b>Step 3: ડિલિવરી અથવા દુકાનેથી પીકઅપ પસંદ કરો</b><br>• <b>Store Pickup:</b> દુકાનેથી જાતે લઈ જશો તો કોઈ ચાર્જ નથી.<br>• <b>Home Delivery:</b> ₹2000 થી વધુની ખરીદી પર <b>2 KM સુધી FREE ડિલિવરી</b> મળશે (₹2000 થી ઓછા ઓર્ડર પર ₹40 ચાર્જ લાગશે).</p><br>
+        <p><b>Step 4: ઓનલાઈન UPI પેમેન્ટ અને UTR નંબર</b><br>GPay / PhonePe / Paytm થી QR સ્કેન કરી પેમેન્ટ કરો અને પેમેન્ટ સ્ક્રીનશોટમાંથી <b>12-અંકનો UTR / Ref નંબર</b> નાખી <b>Confirm Order</b> દબાવો.</p><br>
+        <p><b>Step 5: બિલ પ્રૂફ અને જૂના ઓર્ડર (My Orders)</b><br>ઓર્ડર કન્ફર્મ થતાં જ સ્ક્રીન પર <b>Paid Receipt (પ્રૂફ)</b> આવશે જેની PDF સેવ કરી શકો છો. ઉપર <b>📦 My Orders</b> બટન દબાવી મોબાઈલ નંબર નાખવાથી છેલ્લા 1 મહિનાના બધા ઓર્ડર જોઈ શકાશે.</p>
+      </div>
+
+      <!-- HINDI -->
+      <div id="manualContent-hi" style="display:none; font-size:0.88rem; line-height:1.6; color:#1e293b;">
+        <div style="background:#ecfdf5; border:1px solid #a7f3d0; padding:10px; border-radius:10px; margin-bottom:12px;">
+          <strong style="color:#065f46;">🛡️ 100% सुरक्षित और भरोसेमंद लोकल स्टोर:</strong><br>
+          यह <b>Hani Stationery &amp; Gifts Mart (C/O Jangid Online Services)</b> की ऑफिशियल वेबसाइट है। हमारी दोनों दुकानें <b>नरसंडा (Narsanda)</b> और <b>अजरपुरा (Ajarpura)</b> में स्थित हैं। पेमेंट के तुरंत बाद आपको पक्की डिजिटल रसीद (E-Receipt) और WhatsApp कन्फर्मेशन मिलता है।
+        </div>
+        <p><b>Step 1: अपनी नजदीकी ब्रांच चुनें</b><br>सबसे ऊपर से <b>Narsanda</b> या <b>Ajarpura</b> चुनें ताकि आपको लाइव स्टॉक और रेट दिख सके।</p><br>
+        <p><b>Step 2: सामान कार्ट में जोड़ें (+ Add to Cart)</b><br>अपनी पसंद की स्टेशनरी या गिफ्ट आइटम चुनें। MRP से कम <b>JOS Offer Price</b> और कॉम्बो फ्री गिफ्ट ऑफर का लाभ उठाएं।</p><br>
+        <p><b>Step 3: स्टोर पिकअप या होम डिलीवरी चुनें</b><br>• <b>Store Pickup:</b> दुकान से सामान लेने पर कोई चार्ज नहीं है।<br>• <b>Home Delivery:</b> ₹2000 से अधिक की खरीदारी पर <b>2 KM तक FREE डिलीवरी</b> मिलेगी (₹2000 से कम पर ₹40 डिलीवरी चार्ज लगेगा)।</p><br>
+        <p><b>Step 4: ऑनलाइन UPI पेमेंट और UTR नंबर</b><br>GPay / PhonePe / Paytm से QR स्कैन करके पेमेंट करें और पेमेंट की रसीद से <b>12-अंकों का UTR / Ref नंबर</b> डालकर <b>Confirm Order</b> पर क्लिक करें।</p><br>
+        <p><b>Step 5: पेमेंट प्रूफ और पुराने ऑर्डर (My Orders)</b><br>ऑर्डर कन्फर्म होते ही स्क्रीन पर <b>Paid Receipt (प्रूफ)</b> खुलेगी जिसे आप PDF में सेव कर सकते हैं। ऊपर <b>📦 My Orders</b> में अपना मोबाइल नंबर डालकर पिछले 1 महीने के सभी ऑर्डर देख सकते हैं।</p>
+      </div>
+
+      <!-- ENGLISH -->
+      <div id="manualContent-en" style="display:none; font-size:0.88rem; line-height:1.6; color:#1e293b;">
+        <div style="background:#ecfdf5; border:1px solid #a7f3d0; padding:10px; border-radius:10px; margin-bottom:12px;">
+          <strong style="color:#065f46;">🛡️ 100% Verified &amp; Trusted Local Store:</strong><br>
+          This is the official online store of <b>Hani Stationery &amp; Gifts Mart (C/O Jangid Online Services)</b> with physical offices in <b>Narsanda</b> &amp; <b>Ajarpura</b>. Every order generates an instant verifiable E-Receipt and direct WhatsApp confirmation.
+        </div>
+        <p><b>Step 1: Select Your Branch</b><br>Choose <b>Narsanda</b> or <b>Ajarpura</b> from the top menu to view real-time available stock.</p><br>
+        <p><b>Step 2: Add Items to Cart</b><br>Browse or search products and tap <b>+ Add to Cart</b>. Enjoy special discounted <b>JOS Prices</b> and free combo gift offers.</p><br>
+        <p><b>Step 3: Choose Pickup or Home Delivery</b><br>• <b>Store Pickup:</b> ₹0 charges when collecting from our office.<br>• <b>Home Delivery:</b> <b>FREE delivery within 2 KM</b> on orders of ₹2000 or more (₹40 delivery fee applies below ₹2000).</p><br>
+        <p><b>Step 4: Prepaid UPI Payment &amp; UTR Verification</b><br>Scan the UPI QR or pay directly via GPay/PhonePe/Paytm, enter your <b>12-digit UPI UTR / Reference Number</b>, and tap <b>Confirm Order</b>.</p><br>
+        <p><b>Step 5: Instant Proof &amp; Order History</b><br>Immediately after ordering, you get an official <b>Paid Receipt</b> (printable/saveable as PDF). Tap <b>📦 My Orders</b> anytime and enter your mobile number to view your last 30 days' order history.</p>
+      </div>
+
+      <div style="margin-top:14px; padding-top:10px; border-top:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center; font-size:0.8rem;">
+        <span>Need Help? <b>+91 94269 59052</b></span>
+        <a href="https://wa.me/919426959052" target="_blank" style="background:#16a34a; color:#fff; text-decoration:none; padding:6px 12px; border-radius:8px; font-weight:700;">💬 Chat on WhatsApp</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Jos Store PWA Install Banner -->
+  <div id="jos-pwa-modal" style="display:none; position:fixed; bottom:18px; left:16px; right:16px; max-width:480px; margin:0 auto; background:#ffffff; color:#1f2937; padding:16px 18px; border-radius:20px; box-shadow:0 12px 35px rgba(0,0,0,0.22); border:1px solid #e5e7eb; z-index:99999; align-items:center; justify-content:space-between; gap:12px;">
+    <div style="display:flex; align-items:center; gap:12px;">
+      <div style="width:42px; height:42px; border-radius:12px; background:#e6f4ea; color:#01875f; display:flex; align-items:center; justify-content:center; font-size:20px;">📲</div>
+      <div>
+        <strong style="font-size:15px; display:block;">Install Hani Mart App</strong>
+        <span style="font-size:12px; color:#6b7280;">Verified by Jos Store</span>
+      </div>
+    </div>
+    <button id="jos-pwa-install-btn" style="background:#01875f; color:#fff; border:none; padding:10px 18px; border-radius:20px; font-size:13px; font-weight:700; cursor:pointer;">Install</button>
+  </div>
+
+  <script src="shop.js"></script>
+</body>
+</html>

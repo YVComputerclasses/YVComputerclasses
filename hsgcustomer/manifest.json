@@ -1,0 +1,25 @@
+{
+  "name": "Hani Stationery & Gifts Mart",
+  "short_name": "Hani Mart",
+  "description": "Online Shopping Store - Hani Stationery & Gifts Mart C/O Jangid Online Services",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f4c81",
+  "theme_color": "#0f4c81",
+  "icons": [
+    {
+      "src": "products/default.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "products/default.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

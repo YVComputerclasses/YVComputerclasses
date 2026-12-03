@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Jos Store — Official App Market</title>
+  <meta name="theme-color" content="#01875f">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="https://via.placeholder.com/192/01875f/ffffff?text=JOS">
+
+  <style>
+    :root {
+      --primary: #01875f;
+      --primary-dark: #016849;
+      --primary-light: #e6f4ea;
+      --bg: #f4f6f8;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 60px;
+      overflow-x: hidden;
+    }
+
+    /* Sticky Glass Header */
+    header {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+      padding: 12px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      border-bottom: 1px solid rgba(0,0,0,0.06);
+      animation: slideDown 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes slideDown {
+      from { transform: translateY(-100%); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .top-bar {
+      max-width: 650px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--primary);
+      letter-spacing: -0.4px;
+    }
+
+    .logo-icon {
+      width: 34px;
+      height: 34px;
+      background: linear-gradient(135deg, #01875f, #00b87c);
+      color: #fff;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      box-shadow: 0 4px 10px rgba(1, 135, 95, 0.25);
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .logo:hover .logo-icon {
+      transform: rotate(12deg) scale(1.08);
+    }
+
+    .search-box {
+      flex: 1;
+      background: #eef1f4;
+      border-radius: 24px;
+      padding: 9px 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.25s ease;
+      border: 1.5px solid transparent;
+    }
+
+    .search-box:focus-within {
+      background: #fff;
+      border-color: var(--primary);
+      box-shadow: 0 4px 14px rgba(1, 135, 95, 0.12);
+    }
+
+    .search-box input {
+      border: none;
+      background: transparent;
+      outline: none;
+      width: 100%;
+      font-size: 14px;
+      color: var(--text);
+    }
+
+    /* Category Pills */
+    .categories {
+      max-width: 650px;
+      margin: 14px auto 0;
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 2px 16px 6px;
+      scrollbar-width: none;
+    }
+    .categories::-webkit-scrollbar { display: none; }
+
+    .cat-btn {
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      padding: 7px 16px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .cat-btn:active { transform: scale(0.92); }
+
+    .cat-btn.active {
+      background: var(--primary-light);
+      color: var(--primary);
+      border-color: var(--primary);
+      transform: translateY(-1px);
+      box-shadow: 0 3px 8px rgba(1, 135, 95, 0.15);
+    }
+
+    /* Container */
+    .container {
+      max-width: 650px;
+      margin: 14px auto;
+      padding: 0 16px;
+    }
+
+    /* Hero Store Install Banner */
+    .hero-banner {
+      background: linear-gradient(135deg, #01875f 0%, #065f46 100%);
+      border-radius: 20px;
+      padding: 18px 20px;
+      color: #fff;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 10px 25px rgba(1, 135, 95, 0.22);
+      animation: fadeScale 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .hero-banner::after {
+      content: "";
+      position: absolute;
+      width: 140px;
+      height: 140px;
+      background: rgba(255,255,255,0.08);
+      border-radius: 50%;
+      right: -30px;
+      top: -40px;
+      pointer-events: none;
+    }
+
+    .hero-text h2 { font-size: 17px; font-weight: 700; margin-bottom: 4px; }
+    .hero-text p { font-size: 12px; opacity: 0.9; line-height: 1.4; }
+
+    .store-install-btn {
+      background: #ffffff;
+      color: var(--primary);
+      border: none;
+      padding: 9px 16px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+      z-index: 2;
+    }
+
+    .store-install-btn:active { transform: scale(0.92); }
+
+    @keyframes fadeScale {
+      from { opacity: 0; transform: scale(0.95); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    /* Section Header */
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .section-header h3 { font-size: 16px; font-weight: 700; }
+    .verified-tag {
+      font-size: 12px;
+      color: var(--primary);
+      background: var(--primary-light);
+      padding: 3px 10px;
+      border-radius: 12px;
+      font-weight: 600;
+    }
+
+    /* App Card with Stagger Animation */
+    .app-card {
+      background: var(--card);
+      border-radius: 18px;
+      padding: 14px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+      border: 1px solid rgba(0,0,0,0.03);
+      cursor: pointer;
+      opacity: 0;
+      transform: translateY(18px);
+      animation: cardEntrance 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    @keyframes cardEntrance {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .app-card:hover {
+      box-shadow: 0 8px 20px rgba(0,0,0,0.07);
+      transform: translateY(-2px);
+    }
+
+    .app-card:active {
+      transform: scale(0.98);
+    }
+
+    .app-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .icon-wrapper {
+      position: relative;
+      width: 62px;
+      height: 62px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .app-icon {
+      width: 62px;
+      height: 62px;
+      border-radius: 15px;
+      object-fit: cover;
+      background: var(--primary-light);
+      border: 1px solid #f1f5f9;
+      transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), border-radius 0.35s ease;
+    }
+
+    /* Play Store Style Download Ring */
+    .app-card.installing .app-icon {
+      transform: scale(0.76);
+      border-radius: 50%;
+    }
+
+    .progress-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 3px solid #e5e7eb;
+      border-top-color: var(--primary);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+
+    .app-card.installing .progress-ring {
+      opacity: 1;
+      animation: spinRing 0.85s linear infinite;
+    }
+
+    @keyframes spinRing {
+      to { transform: rotate(360deg); }
+    }
+
+    .app-info { min-width: 0; }
+    .app-info h4 {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 2px;
+    }
+    .app-info .dev {
+      font-size: 12px;
+      color: var(--primary);
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .app-info .meta {
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Install Button */
+    .install-btn {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 9px 20px;
+      border-radius: 22px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+      box-shadow: 0 3px 10px rgba(1, 135, 95, 0.2);
+    }
+
+    .install-btn:hover { background: var(--primary-dark); }
+    .install-btn:active { transform: scale(0.9); }
+
+    .install-btn.loading {
+      background: var(--primary-light);
+      color: var(--primary);
+      box-shadow: none;
+      pointer-events: none;
+    }
+
+    /* Bottom Sheet Modal */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(4px);
+      z-index: 999;
+      align-items: flex-end;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+      opacity: 1;
+    }
+
+    .modal-sheet {
+      background: #fff;
+      width: 100%;
+      max-width: 650px;
+      border-radius: 26px 26px 0 0;
+      padding: 22px 20px 28px;
+      transform: translateY(100%);
+      transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .modal-overlay.open .modal-sheet {
+      transform: translateY(0);
+    }
+
+    .sheet-handle {
+      width: 40px;
+      height: 4px;
+      background: #d1d5db;
+      border-radius: 4px;
+      margin: 0 auto 18px;
+    }
+
+    .modal-top {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    .modal-icon {
+      width: 74px;
+      height: 74px;
+      border-radius: 18px;
+      border: 1px solid #eee;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    }
+
+    .modal-title h2 { font-size: 20px; font-weight: 800; margin-bottom: 3px; }
+    .modal-title p { font-size: 13px; color: var(--primary); font-weight: 600; }
+
+    .stats-row {
+      display: flex;
+      justify-content: space-around;
+      background: #f8fafc;
+      border-radius: 14px;
+      padding: 12px 0;
+      margin-bottom: 16px;
+      text-align: center;
+    }
+
+    .stat-box strong { display: block; font-size: 14px; color: var(--text); }
+    .stat-box span { font-size: 11px; color: var(--muted); }
+
+    .feature-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .f-tag {
+      background: var(--primary-light);
+      color: var(--primary);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 12px;
+    }
+
+    .about-text {
+      font-size: 14px;
+      color: #374151;
+      line-height: 1.55;
+      margin-bottom: 22px;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn-full {
+      flex: 1;
+      text-align: center;
+      padding: 13px;
+      border-radius: 24px;
+      font-weight: 700;
+      font-size: 15px;
+      cursor: pointer;
+      border: none;
+      transition: transform 0.2s;
+    }
+
+    .btn-full:active { transform: scale(0.96); }
+    .btn-primary { background: var(--primary); color: #fff; box-shadow: 0 4px 14px rgba(1, 135, 95, 0.3); }
+    .btn-close { background: #f1f5f9; color: #475569; flex: 0.4; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="top-bar">
+      <div class="logo">
+        <div class="logo-icon">▶</div>
+        <span>Jos Store</span>
+      </div>
+      <div class="search-box">
+        <span>🔍</span>
+        <input type="text" id="searchInput" placeholder="Search JOS apps..." onkeyup="renderApps()">
+      </div>
+    </div>
+  </header>
+
+  <div class="categories">
+    <button class="cat-btn active" onclick="setCategory('All', this)">All Apps</button>
+    <button class="cat-btn" onclick="setCategory('Services', this)">Digital Services</button>
+    <button class="cat-btn" onclick="setCategory('Business', this)">POS & Business</button>
+    <button class="cat-btn" onclick="setCategory('Delivery', this)">Delivery</button>
+  </div>
+
+  <div class="container">
+    <!-- Jos Store Self-Install Banner -->
+    <div class="hero-banner" id="storeBanner">
+      <div class="hero-text">
+        <h2>Jos Store App</h2>
+        <p>Install Jos Store on your home screen for 1-tap access to all JOS apps.</p>
+      </div>
+      <button class="store-install-btn" id="installJosStoreBtn">Get Store</button>
+    </div>
+
+    <div class="section-header">
+      <h3>Recommended for you</h3>
+      <span class="verified-tag">✔ Official JOS</span>
+    </div>
+
+    <div id="app-list"></div>
+  </div>
+
+  <!-- App Details Bottom Sheet -->
+  <div class="modal-overlay" id="appModal" onclick="hideModal()">
+    <div class="modal-sheet" onclick="event.stopPropagation()">
+      <div class="sheet-handle"></div>
+      <div class="modal-top">
+        <img id="m-icon" src="" class="modal-icon">
+        <div class="modal-title">
+          <h2 id="m-name">App Name</h2>
+          <p>Jangid Online Services</p>
+        </div>
+      </div>
+      <div class="stats-row">
+        <div class="stat-box"><strong id="m-rating">4.9 ★</strong><span>Rating</span></div>
+        <div class="stat-box"><strong id="m-size">1.2 MB</strong><span>Size</span></div>
+        <div class="stat-box"><strong id="m-version">v2.0</strong><span>Version</span></div>
+      </div>
+      <div class="feature-tags" id="m-tags"></div>
+      <p class="about-text" id="m-desc"></p>
+      <div class="modal-actions">
+        <button class="btn-full btn-close" onclick="hideModal()">Close</button>
+        <button id="m-install-btn" class="btn-full btn-primary">Install Now</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Tamari badhi PWA Apps nu list
+    const apps = [
+      {
+        name: "Jangid Online Services",
+        category: "Services",
+        rating: "4.9 ★",
+        size: "1.2 MB",
+        version: "v2.4",
+        icon: "https://via.placeholder.com/120/01875f/ffffff?text=JOS",
+        url: "https://jangidos.netlify.app/",
+        tags: ["CSC Portal", "Digital Gujarat", "PAN & Aadhaar", "Fast"],
+        desc: "Complete Digital Seva & Jan Seva Kendra portal for Narsanda & Ajarpura. Apply for Ration Card, PAN, Voter ID, and civic services."
+      },
+      {
+        name: "JANGO Delivery",
+        category: "Delivery",
+        rating: "4.8 ★",
+        size: "1.5 MB",
+        version: "v1.8",
+        icon: "https://via.placeholder.com/120/ff6f00/ffffff?text=JANGO",
+        url: "https://tamari-jango-url.netlify.app/",
+        tags: ["Local Delivery", "Live Status", "Zero Hassle"],
+        desc: "Fast local parcel, food, and essentials delivery service with instant booking and real-time order updates."
+      },
+      {
+        name: "HSG POS & Billing",
+        category: "Business",
+        rating: "5.0 ★",
+        size: "1.8 MB",
+        version: "v3.1",
+        icon: "https://via.placeholder.com/120/1976d2/ffffff?text=POS",
+        url: "https://tamari-hsg-pos-url.netlify.app/",
+        tags: ["Barcode Scan", "Stock Manager", "Thermal Print", "Udhar Book"],
+        desc: "Smart POS billing, barcode scanner, stock inventory, and customer bill history system built for Hani Stationery & Gifts Mart."
+      },
+      {
+        name: "JOS Web-to-Print",
+        category: "Services",
+        rating: "4.9 ★",
+        size: "1.1 MB",
+        version: "v1.5",
+        icon: "https://via.placeholder.com/120/6a1b9a/ffffff?text=PRINT",
+        url: "https://tamari-print-portal.netlify.app/",
+        tags: ["PDF Upload", "Auto Pricing", "UPI QR"],
+        desc: "Send documents & photos directly from mobile, calculate auto duplex printout rates, pay via UPI, and collect at shop."
+      }
+    ];
+
+    let selectedCategory = 'All';
+
+    function getInstallUrl(baseUrl) {
+      return baseUrl.includes("?") ? `${baseUrl}&install=true` : `${baseUrl}?install=true`;
+    }
+
+    // Play Store style Download Animation + Redirect
+    function triggerAppInstall(event, index, btnElement) {
+      if (event) event.stopPropagation();
+      const app = apps[index];
+      const card = document.getElementById(`card-${index}`);
+
+      if (card) card.classList.add("installing");
+      if (btnElement) {
+        btnElement.classList.add("loading");
+        btnElement.innerText = "Opening...";
+      }
+
+      setTimeout(() => {
+        window.location.href = getInstallUrl(app.url);
+      }, 950);
+    }
+
+    function renderApps() {
+      const searchText = document.getElementById("searchInput").value.toLowerCase();
+      const list = document.getElementById("app-list");
+      list.innerHTML = "";
+
+      const filtered = apps.filter(app => {
+        const matchesCat = selectedCategory === 'All' || app.category === selectedCategory;
+        const matchesSearch = app.name.toLowerCase().includes(searchText) || app.desc.toLowerCase().includes(searchText);
+        return matchesCat && matchesSearch;
+      });
+
+      filtered.forEach((app, idx) => {
+        const realIndex = apps.indexOf(app);
+        const delay = idx * 0.08; // Stagger animation delay
+
+        list.innerHTML += `
+          <div class="app-card" id="card-${realIndex}" style="animation-delay: ${delay}s" onclick="openModal(${realIndex})">
+            <div class="app-left">
+              <div class="icon-wrapper">
+                <div class="progress-ring"></div>
+                <img src="${app.icon}" alt="${app.name}" class="app-icon">
+              </div>
+              <div class="app-info">
+                <h4>${app.name}</h4>
+                <div class="dev">Jangid Online Services</div>
+                <div class="meta">
+                  <span>${app.rating}</span> • <span>${app.size}</span> • <span>${app.category}</span>
+                </div>
+              </div>
+            </div>
+            <button class="install-btn" onclick="triggerAppInstall(event, ${realIndex}, this)">Install</button>
+          </div>
+        `;
+      });
+    }
+
+    function setCategory(cat, btn) {
+      selectedCategory = cat;
+      document.querySelectorAll(".cat-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderApps();
+    }
+
+    function openModal(index) {
+      const app = apps[index];
+      document.getElementById("m-icon").src = app.icon;
+      document.getElementById("m-name").innerText = app.name;
+      document.getElementById("m-rating").innerText = app.rating;
+      document.getElementById("m-size").innerText = app.size;
+      document.getElementById("m-version").innerText = app.version;
+      document.getElementById("m-desc").innerText = app.desc;
+
+      const tagsHtml = app.tags.map(t => `<span class="f-tag">${t}</span>`).join("");
+      document.getElementById("m-tags").innerHTML = tagsHtml;
+
+      const modalBtn = document.getElementById("m-install-btn");
+      modalBtn.innerText = "Install App";
+      modalBtn.onclick = function() {
+        modalBtn.innerText = "Launching Installer...";
+        setTimeout(() => {
+          window.location.href = getInstallUrl(app.url);
+        }, 700);
+      };
+
+      const modal = document.getElementById("appModal");
+      modal.style.display = "flex";
+      requestAnimationFrame(() => modal.classList.add("open"));
+    }
+
+    function hideModal() {
+      const modal = document.getElementById("appModal");
+      modal.classList.remove("open");
+      setTimeout(() => { modal.style.display = "none"; }, 300);
+    }
+
+    // Jos Store PWA Service Worker & Install Prompt
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js');
+    }
+
+    let storePrompt;
+    const storeBtn = document.getElementById("installJosStoreBtn");
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      storePrompt = e;
+      storeBtn.style.display = "inline-block";
+    });
+
+    storeBtn.addEventListener('click', async () => {
+      if (storePrompt) {
+        storePrompt.prompt();
+        const { outcome } = await storePrompt.userChoice;
+        if (outcome === 'accepted') {
+          document.getElementById("storeBanner").style.display = "none";
+        }
+        storePrompt = null;
+      } else {
+        alert("Open in Chrome/Safari and tap 'Add to Home Screen' to install Jos Store!");
+      }
+    });
+
+    window.addEventListener('appinstalled', () => {
+      document.getElementById("storeBanner").style.display = "none";
+    });
+
+    renderApps();
+  </script>
+</body>
+</html>
