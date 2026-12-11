@@ -6,8 +6,8 @@ const SHOP_WHATSAPP = "919426959052";
 
 // Office GPS Coordinates (Narsanda & Ajarpura 2KM check)
 const BRANCH_COORDS = {
-  Narsanda: { lat: 22.6465, lng: 72.9052 },
-  Ajarpura: { lat: 22.6180, lng: 72.9365 }
+  Narsanda: { lat: 22.6281 , lng: 72.8959 },
+  Ajarpura: { lat: 22.6388246, lng: 72.9838521 }
 };
 // =========================================================================
 
